@@ -154,18 +154,50 @@ single      1            0     NaN         NaN     NaN
 20230303-49284-13461-s-6526     0.5150  32.550250   石川県、輪島市、河井町伊右エ門 none/seismic multi
 
 === F. THE 20 MISSES, LISTED ===
-Traceback (most recent call last):
-  File "/home/claude/sl/errors.py", line 70, in <module>
-    print(fn[["s_fid","pred_prob","win_px","municipality","hazard","conf"]]
-          ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/dist-packages/pandas/core/frame.py", line 4384, in __getitem__
-    indexer = self.columns._get_indexer_strict(key, "columns")[1]
-              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.11/dist-packages/pandas/core/indexes/base.py", line 6302, in _get_indexer_strict
-    self._raise_if_missing(keyarr, indexer, axis_name)
-  File "/usr/local/lib/python3.11/dist-packages/pandas/core/indexes/base.py", line 6355, in _raise_if_missing
-    raise KeyError(f"{not_found} not in index")
-KeyError: "['hazard'] not in index"
+                      s_fid  pred_prob    win_px        municipality       hazard  conf
+20230303-49281-13461-s-7664     0.0196 32.732803         石川県、輪島市、新橋通 none/seismic multi
+20230303-49284-13461-s-6715     0.0480 38.517592      石川県、輪島市、河井町川端丁         fire multi
+20230303-49284-13461-s-6712     0.0769 13.068249      石川県、輪島市、河井町本町二         fire multi
+20230303-49281-13461-s-8224     0.0878 55.302737  石川県、輪島市、鳳至町住吉区，末広北 none/seismic multi
+20230303-49284-13461-s-6165     0.0887 16.474387      石川県、輪島市、河井町中央通 none/seismic multi
+20230303-49281-13461-s-8346     0.0989 29.389247       石川県、輪島市、鳳至町上町 none/seismic multi
+20230303-49281-13461-s-8001     0.1155 34.209298      石川県、輪島市、河井町川端丁 none/seismic multi
+20230303-49281-13461-s-7818     0.1460 26.113457      石川県、輪島市、河井町森の下 none/seismic multi
+20230303-49281-13461-s-8148     0.1558 33.119622  石川県、輪島市、鳳至町住吉区，末広北 none/seismic multi
+20230303-49284-13461-s-6535     0.1730 11.416122      石川県、輪島市、河井町上本町         fire multi
+20230303-49281-13461-s-8158     0.2021 19.177197  石川県、輪島市、鳳至町住吉区，末広北 none/seismic multi
+20230303-49281-13461-s-8969     0.2233 27.177692 石川県、輪島市、鳳至町鳳至丁南鳳至本町 none/seismic multi
+20230303-49284-13461-s-6732     0.2444 41.251819      石川県、輪島市、河井町川端丁         fire multi
+20230303-49284-13461-s-6613     0.2861 18.181723      石川県、輪島市、河井町上本町         fire multi
+20230303-49281-13461-s-7489     0.3244 34.345861     石川県、輪島市、鳳至町稲荷西一 none/seismic multi
+20230303-49281-13461-s-8441     0.3593 56.168081  石川県、輪島市、鳳至町寺山岸，堂金田 none/seismic multi
+20230303-49284-13461-s-6599     0.3684 26.035835      石川県、輪島市、河井町上本町         fire multi
+20230303-49284-13461-s-6543     0.4265 28.470147      石川県、輪島市、河井町上本町         fire multi
+20230303-49281-13461-s-8313     0.4420 36.108974       石川県、輪島市、鳳至町上町 none/seismic multi
+20230303-49284-13461-s-6056     0.4524 40.994022      石川県、輪島市、河井町中央通 none/seismic multi
+
+=== G. win_px distribution overall vs misses ===
+all test : count    296.0
+mean      38.7
+std       19.1
+min        8.8
+10%       21.9
+25%       27.9
+50%       34.6
+75%       44.2
+90%       58.9
+max      155.3
+
+misses   : count    20.0
+mean     30.9
+std      12.2
+min      11.4
+10%      16.1
+25%      24.3
+50%      31.1
+75%      36.7
+90%      42.7
+max      56.2
 
 ===== interact.py =====
 === THE CONFOUND CHECK: is size an effect, or is it hazard in disguise? ===

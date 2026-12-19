@@ -1,3 +1,4 @@
+from pathlib import Path
 import pandas as pd, numpy as np
 from sklearn.metrics import precision_recall_curve, f1_score
 
@@ -48,4 +49,4 @@ for target in [0.75, 0.80, 0.85, 0.90, 0.95]:
     else:
         print(f"recall >= {target:.2f}  ->  unreachable")
 
-sw.to_csv("/home/claude/sweep_results.csv", index=False)
+sw.to_csv(Path(__file__).with_name("sweep_results.csv"), index=False)

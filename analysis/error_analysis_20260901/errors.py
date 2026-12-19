@@ -67,6 +67,7 @@ fp = t[(t.true_label==0) & (t.yhat==1)]
 print(fp[["s_fid","pred_prob","win_px","municipality","hazard","conf"]].to_string(index=False))
 
 print("\n=== F. THE 20 MISSES, LISTED ===")
+fn = t[(t.true_label==1) & (t.yhat==0)]   # re-slice: "hazard" was added to t after the first fn
 print(fn[["s_fid","pred_prob","win_px","municipality","hazard","conf"]]
       .sort_values("pred_prob").to_string(index=False))
 
