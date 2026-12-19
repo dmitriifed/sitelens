@@ -116,19 +116,36 @@ split of the Vescovo labels. The Vescovo et al. 2025 figure of 0.94 is a human
 ground survey (n = 140,208), describing label quality rather than model
 performance.
 
-At the default 0.5 threshold the classifier favors precision. Moving the
-threshold toward recall, where a missed destroyed building costs more than a
-false alarm, is on the roadmap.
+### Error analysis (1 September 2026)
 
-A likely driver of the missed destroyed buildings is resolution. The GSI
-orthophoto is ~0.47 m/pixel, coarser than the ~0.3 m imagery (for example
-WorldView-3) that collapsed-building detection work usually relies on. At this
-resolution a small building reduced to rubble can occupy only a few pixels of
-indistinct texture, hard to separate from intact but cluttered ground, and
-smaller damaged structures are consistently harder to detect in post-earthquake
-imagery (see for example https://www.mdpi.com/2075-5309/14/3/582). The 0.69
-destroyed-class recall is consistent with this; confirming it with a
-per-building error review is the next step.
+The per-building error review is done. The scripts and their captured output
+are in `analysis/error_analysis_20260901/` and run from the committed CSVs
+alone. Figures are on the held-out split (n = 296, 65 destroyed) unless stated.
+
+- **Recall depends on the cause of damage.** Inside the fire zone the model
+  finds 42 of 49 destroyed buildings (recall 0.86). Outside it, where the
+  damage is seismic only, it finds 3 of 16 (recall 0.19).
+- **A one-line rule scores higher than the model.** "Destroyed if the building
+  carries the GSI fire flag" reaches destroyed-class F1 0.86 on the same split.
+  The model reaches 0.79.
+- **The model's output follows the fire flag.** The two agree on 95% of rows.
+- **One area.** All 1,967 crops come from a single mosaic of central Wajima,
+  about 0.85 km by 0.73 km. Of the 442 destroyed buildings in the mosaic, 433
+  are in the crop set: 6 were cut by the mosaic edge, and 3 were dropped
+  because 28 footprints share the ID `manual` and de-duplication kept one.
+  311 of the 433 carry the fire flag and none of the 1,534 survivors do. The
+  split is random by building, so test buildings stand next to training
+  buildings.
+
+The threshold does not recover the missed buildings. A sweep over the held-out
+split peaks at destroyed-class F1 0.81 (threshold 0.55), and recall 0.85 is
+reached only at threshold 0.17, where precision falls to 0.53. Building size has
+a smaller effect than cause: inside the fire zone recall runs from 0.69 for the
+smallest quarter of buildings to 1.00 for the largest, and outside it recall is
+0.33 or lower at every size.
+
+The 0.79 describes this model on this district. It is not evidence that the
+model identifies destroyed buildings in general.
 
 ## Dataset and attribution
 
