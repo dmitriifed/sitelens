@@ -1,6 +1,6 @@
 # SiteLens Data Layer
 
-This directory contains Layer-0 data fetching and preparation scripts, plus configuration and attribution for external datasets.
+This directory holds the committed data artefacts (crop labels, predictions, footprints, extraction provenance, sample records) and the attribution for the external datasets. The scripts described below live in `pipeline/` and `model/`.
 
 ## Data Sources
 
@@ -9,10 +9,10 @@ This directory contains Layer-0 data fetching and preparation scripts, plus conf
 **Vescovo, R. et al. (2025).** *Noto Peninsula 2024 earthquake building damage assessment.* Zenodo. https://doi.org/10.5281/zenodo.11055711
 
 - **License:** CC-BY 4.0
-- **Ground truth source:** n = 140,208 buildings, F1 = 0.94 against ground survey (human-on-foot and expert assessment)
+- **Label validation:** F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208 buildings
 - **Geographic scope:** Noto Peninsula, Japan; 1 January 2024 Magnitude 7.6 earthquake
-- **Damage classes:** destroyed (binary baseline); multi-class (fire / seismic / structural) for extended evaluation
-- **Attribution requirement:** Any derived dataset, model, or visualization must cite Vescovo et al. 2025 and include DOI
+- **Damage classes:** binary, survived (0) or destroyed (1). Values 9 (obstructed) and 99 (inconsistent footprint) are dropped at extraction. Hazard flags for fire, tsunami and slope failure are separate columns.
+- **Attribution requirement:** Any derived dataset, model, or visualization must cite Vescovo et al. 2025 and include the DOI
 
 ### Aerial Imagery
 
@@ -29,8 +29,8 @@ This directory contains Layer-0 data fetching and preparation scripts, plus conf
 
 - **Location:** ~37.4002°N, 136.8950°E, Wajima City, Noto Peninsula
 - **Disaster context:** On 1 January 2024, a fire originating in the Asaichi market destroyed approximately 200 stalls across 48,000 m² in ~17 hours. The Noto earthquake of the same day contributed seismic damage to surrounding structures.
-- **Dataset signal:** Among 442 destroyed buildings in the demo area, 311 are fire-damaged and 131 are seismic-damaged. This decomposition provides a visually distinctive signal for multi-hazard attribution and is the anchor point for SiteLens demo narrative.
-- **Reference:** Same zone featured in Sensing Risk pitch deck (Slide 7).
+- **Dataset signal:** Among 442 destroyed buildings in the demo area, 311 are fire-damaged and 131 are seismic-damaged. This decomposition gives a visually distinctive signal for multi-hazard attribution and anchors the SiteLens demo narrative.
+- **Reference:** Same zone featured in the Sensing Risk pitch deck (Slide 7).
 
 ## Scripts
 
@@ -38,72 +38,67 @@ This directory contains Layer-0 data fetching and preparation scripts, plus conf
 
 Fetches GSI orthophoto tiles for a specified bounding box, stitches them into a single georeferenced GeoTIFF, and produces a quick-look PNG for visual verification.
 
-**Status:** Layer-0 validated, no further work required.
+**Status:** Validated, no further work required.
 
-**Inputs:** Bounding box (decimal degrees), zoom level (17 or 18), output directory
+**Inputs:** Layer name, bounding box (decimal degrees) and zoom level, set by hand in the CONFIG block of the script
 
 **Outputs:**
-- Georeferenced GeoTIFF (full resolution)
-- Quick-look PNG (downsampled, Web Mercator projection)
+- Georeferenced GeoTIFF (EPSG:4326, full resolution)
+- Quick-look PNG (same pixels, no georeference)
 
-**Attribution:** Produces GeoTIFF with embedded GSI attribution in TIFF tags.
+Both files hold the mosaic after a brightness, contrast and gamma adjustment. Every crop, and so the trained classifier, is based on the adjusted imagery, not on the raw tiles.
 
-### `overlay_damage.py`
+**Attribution:** Produces a GeoTIFF with embedded GSI attribution in TIFF tags.
+
+### `regenerate_multihazard.py`
 
 Overlays Vescovo et al. damage polygons on the orthophoto, validates polygon-orthophoto alignment, and produces three visualizations:
-- `quicklook_with_polygons.png` — all buildings (destroyed in red, survived in blue)
-- `destroyed_only.png` — destroyed buildings only
-- `multihazard.png` — destroyed buildings colored by damage class (fire vs. seismic)
+- `quicklook_with_polygons.png`, all buildings (destroyed in red, survived in blue)
+- `destroyed_only.png`, destroyed buildings only
+- `multihazard.png`, destroyed buildings colored by damage class (fire vs seismic)
 
-**Status:** Layer-0 validated, CRS mismatch handling implemented, no further work required.
+**Status:** Validated, CRS mismatch handling implemented, no further work required.
 
 **Inputs:** Orthophoto GeoTIFF, polygon GeoPackage (Vescovo et al. format)
 
 **Outputs:** Three PNG visualizations + validation log
 
-### `crop_extractor.py` (Week 11 deliverable)
+### `extract_crops.py`
 
-Extracts per-building crops from the orthophoto at a fixed size (e.g., 256×256 px) centered on each building polygon, producing a dataset for CNN training. Expected inputs: orthophoto GeoTIFF, polygon GeoPackage. Expected outputs: crops/ directory with numbered `.png` files + metadata CSV.
+Extracts one crop per building polygon from the orthophoto, padded by 25% for context, squared in pixel space and resampled to 64×64 px, producing the dataset for CNN training.
 
-**Status:** To be implemented Week 11.
+**Status:** Validated; wrote 1,994 crops. The working set is 1,967 after `model/train.py` drops repeated IDs (28 footprints share the ID `manual`; one is kept).
 
-## Important Framing Notes
+**Inputs:** Orthophoto GeoTIFF, polygon GeoPackage
 
-### F1 Score Honesty
+**Outputs:** `noto_crops/all/` with numbered `.png` files (not committed), `labels.csv`, `extraction_skipped.csv`, `extraction_summary.json`
 
-Vescovo et al. report F1 = 0.94 for building damage classification. **This is ground-truth accuracy** — buildings inspected on foot or by experts working with multiple data sources (aerial, ground survey, historical records).
+## Framing Note: F1 Score Honesty
 
-SiteLens is **image-only.** The CNN model will be trained and evaluated separately using the Vescovo labels as ground truth, measured on a held-out test set. The SiteLens model's F1 will be lower than 0.94. This is correct and expected.
+Vescovo et al. report F1 = 0.94. This is label validation: agreement between the authors' multi-source visual assessment and independent ground-survey photographs, measured on an independently surveyed subset, not across the full dataset (n = 140,208).
 
-**Every audience-facing communication (README, demo, papers, etc.) must report the two numbers separately:**
+SiteLens is image-only. The model is trained and evaluated separately against a held-out split of the Vescovo labels; its F1 is lower than 0.94, which is the correct result for image-only classification.
 
-- "Vescovo et al. 2025 ground truth: F1 = 0.94 (human-on-human, ground survey, n = 140,208)."
-- "SiteLens model: F1 = [measured] (image-only classification, evaluated against held-out test split)."
-
-Never conflate the two. The only durable position is the honest one.
+Every audience-facing output (README, demo, papers) reports the two numbers separately:
+- Vescovo et al. 2025 ground truth: F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208.
+- SiteLens model: F1 = [measured] (image-only, evaluated against a held-out test split).
 
 ## Data Flow
 
 ```
-Week 8–10: Exploratory (Layer-0 + retrieval)
+GSI tiles (fetch_gsi_tiles.py)
     ↓
-Week 11: Classifier
-    GSI tiles (fetch_gsi_tiles.py)
-        ↓
-    Orthophoto GeoTIFF + Vescovo polygons
-        ↓
-    Polygon-orthophoto overlay validation (overlay_damage.py)
-        ↓
-    Per-building crop extraction (crop_extractor.py)
-        ↓
-    CNN training on 256×256 crops
-    
-Week 12: Demo
-    Inference pipeline (bbox in → predictions out)
-        ↓
-    LLM report generation (Week 9 generator)
-        ↓
-    Gradio UI (Week 12 app)
+Orthophoto GeoTIFF + Vescovo polygons
+    ↓
+Polygon-orthophoto overlay validation (regenerate_multihazard.py)
+    ↓
+Per-building crop extraction (extract_crops.py)
+    ↓
+MobileNetV2 training on 64×64 crops, resized to 224×224 (model/train.py)
+    ↓
+Scoring of every crop to predictions.csv (model/evaluate.py)
+    ↓
+Streamlit app reads predictions.csv; reports are generated on request (src/translation/)
 ```
 
 ## Reproducibility and Licensing
@@ -116,4 +111,4 @@ cd ..
 pip install -r requirements.txt
 ```
 
-Then fetch tiles for the hero zone and validate with the overlay script as a first reproducibility test.
+Then fetch tiles for the hero zone and validate with `regenerate_multihazard.py` as a first reproducibility test.
