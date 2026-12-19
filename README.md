@@ -92,8 +92,10 @@ case.
 - **Damage classifier** - MobileNetV2 (ImageNet-pretrained, frozen backbone,
   retrained single-logit head). Binary destroyed/survived. `BCEWithLogitsLoss`
   with `pos_weight` derived from the training split to handle the ~3.5:1
-  class imbalance. Fixed seed; held-out test split locked to file, so the same
-  buildings are never seen in both training and evaluation.
+  class imbalance. The held-out test split is random by building, stratified by
+  class, and written to `model/weights/test_split.csv`. It is not locked:
+  `train.py` rewrites the file on every run, and the split repeats only while
+  the seed, the split fractions and `labels.csv` stay the same.
 - **Precedent retrieval** - `sentence-transformers/all-MiniLM-L6-v2` over a
   Pinecone vector index.
 - **Report generation** - peril attribution computed deterministically in the
@@ -132,7 +134,10 @@ than model performance.
 
 The per-building error review is done. The scripts and their captured output
 are in `analysis/error_analysis_20260901/` and run from the committed CSVs
-alone. Figures are on the held-out split (n = 296, 65 destroyed) unless stated.
+alone. Two independent checks are in `analysis/checks/`, with their output:
+`verify_readme_numbers.py` recomputes the figures in this section, and
+`crop_overlap_check.py` the pixel overlap reported above. Figures are on the
+held-out split (n = 296, 65 destroyed) unless stated.
 
 - **Recall depends on the cause of damage.** Inside the fire zone the model
   finds 42 of 49 destroyed buildings (recall 0.86). Outside it, where the
@@ -187,9 +192,9 @@ sitelens/
 ├── pipeline/                   (standalone scripts: tile fetch, crop extraction, overlay figures, Pinecone re-index)
 ├── model/                      (training and evaluation scripts; the weights are not in the repository)
 ├── data/                       (crop labels, predictions, footprints, extraction provenance, sample records)
-├── analysis/                   (error analysis of 1 September 2026, split dumps, crop review sheet)
+├── analysis/                   (error analysis of 1 September 2026, checks of the README figures, split dumps, crop review sheet)
 ├── notebooks/                  (exploratory notebooks, weeks 8 and 9)
-├── docs/                       (figures, notes on keeping the demo awake)
+├── docs/                       (figures, December phase brief, notes on keeping the demo awake)
 └── .github/workflows/          (keep-awake job for the demo)
 ```
 
