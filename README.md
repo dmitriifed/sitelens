@@ -146,14 +146,26 @@ This project uses two open datasets, both with full attribution preserved in der
 sitelens/
 ├── README.md                   (this file)
 ├── LICENSE
+├── requirements.txt
 ├── sitelens_build_log.md       (project decisions log)
-├── data/                       (data fetching and preparation)
-├── notebooks/                  (exploratory work)
-├── model/                      (training and evaluation)
-├── pipeline/                   (end-to-end inference)
-├── report/                     (LLM report generation)
-└── app/                        (Streamlit demo)
+├── SiteLens_competency_mapping.md  (bootcamp curriculum mapping, June 2026)
+├── app/                        (Streamlit demo; classifier predictions are precomputed, not run live)
+├── src/
+│   ├── translation/            (report layer: facts computed in code, Gemini 2.5 Flash for wording)
+│   ├── retrieval/              (Pinecone client)
+│   ├── embedding/              (MiniLM sentence embeddings)
+│   └── data/                   (GeoPackage loading, record-to-text)
+├── pipeline/                   (standalone scripts: tile fetch, crop extraction, overlay figures, Pinecone re-index)
+├── model/                      (training and evaluation scripts; the weights are not in the repository)
+├── data/                       (crop labels, predictions, footprints, extraction provenance, sample records)
+├── analysis/                   (error analysis of 1 September 2026, split dumps, crop review sheet)
+├── notebooks/                  (exploratory notebooks, weeks 8 and 9)
+├── docs/                       (figures, notes on keeping the demo awake)
+└── .github/workflows/          (keep-awake job for the demo)
 ```
+
+Not built yet: a single entry point from bounding box to report, tests, and a
+test workflow. The model weights are not committed.
 
 ## Context
 
