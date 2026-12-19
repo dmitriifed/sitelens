@@ -572,21 +572,52 @@ an output schema per flagged building {id, footprint, centroid, evidence
 class, p, capture spec} = UAV task packet for the coarse→fine handoff.
 Reviewer: DF. First commit from the Fedora environment.
 
-**Crop review — 4 Sep 2026 (Fedora, contact sheet).**
-All 19 val misses eyeballed (analysis/review/contact_sheet.html; left 64px
-pixel-honest, right bilinear-224 model input). Finding: every miss contains
-BOTH a standing and a collapsed structure in frame — the crop never marks
-which building the label refers to; the model scores the frame and the
-dominant structure wins. Third defect in the family: squarify = aspect,
-64px = scale, crop-reference = subject. Status: observation pending the
-dominance check (WKT vs window geometry, ~20 min) before "all 19" is
-canonical. Corollary: fire-zone success partly re-explained — scene and
-building always agree inside the burn area, so the ambiguity is costless
-there. Specified experiment, two arms: (A) hard mask outside footprint
-polygon (control, destroys relational signal); (B) footprint mask as 4th
-channel (scene + subject pointer). Prediction: B > A; the gap measures
-neighbour-awareness. Also: the provenance chain (s_fid → WKT → affine →
-pixel window) already closes pixel↔structure↔world — the missing piece is
-an output schema per flagged building {id, footprint, centroid, evidence
-class, p, capture spec} = UAV task packet for the coarse→fine handoff.
-Reviewer: DF. First commit from the Fedora environment.
+## 13. 2026-12-19
+
+Truth pass, tagged v0.9.1. First step of the December phase (inference path,
+agent, container, retrain). Read at commit 6f319c7.
+
+- **Removed.** `pipeline/run_inference.py`, `report/generator.py`,
+  `data/crop_extractor.py` (a docstring and a TODO line each),
+  `report/prompts/.gitkeep`, `notebooks/week10_agent.ipynb` and
+  `notebooks/week11_classifier.ipynb` (placeholders). The tree in section 9 is
+  the May plan and is left as written; the README structure section is the
+  current one.
+- **README.** The structure section matches the tree. The 1 Sep error analysis
+  is reported in the Evaluation section: recall 0.86 inside the fire zone and
+  0.19 outside it, fire-flag rule F1 0.86 against the model's 0.79, 95%
+  agreement with the flag, one 0.85 km by 0.73 km mosaic. That closes the
+  "findings not transcribed" note of section 12 for the README; the manual
+  walkthrough of the scripts is still open. The Vescovo wording follows the
+  28 Aug correction in four places. One qualifying sentence sits next to each
+  of the two headline claims.
+- **data/README.** The two READMEs are one. Eleven statements corrected
+  against the code.
+- **Correction to section 6, Week 10.** The entry "Thin agent build (Mon 25 May
+  2026)" describes a plan. No agent and no tool-calling code was committed then
+  or since.
+- **Correction to the Week 11 entry, fix 3.** `labels.csv` does not hold 27
+  duplicate building IDs. It holds 28 different footprints that share the ID
+  `manual` (25 survived, 3 destroyed). `drop_duplicates(subset="s_fid")` kept
+  one and dropped 27 distinct buildings. No building sat on both sides of the
+  split for this reason. The effect of the fix is a working set of 1,967
+  instead of 1,994, and the reported metrics stand as measured on that set. A
+  unique key is needed before any wider extraction, where `manual` will repeat
+  far more often.
+- **Correction, 4 Sep.** The crop-review entry had been appended twice (commits
+  fdfce9f and d287edf). The second copy is removed.
+- **Found on 19 Dec, not acted on.**
+  - The keep-awake workflow shows as Disabled on the Actions tab. Last run
+    #1166 on 3 Nov, 60 days after the 4 Sep commit. The demo was asleep on
+    19 Dec. [confirm]
+  - 289 of the 296 test crops share pixels with at least one training crop, and
+    140 have half or more of their window inside a single training crop (25%
+    context padding, random split by building). No ID is on both sides of the
+    split; pixels are. To be committed as a script with the Step 1 leakage
+    test. [confirm]
+  - `pipeline/fetch_gsi_tiles.py` writes the mosaic into the GeoTIFF after a
+    brightness, contrast and gamma adjustment. The classifier has only seen
+    adjusted imagery, so an inference path has to apply the same adjustment.
+  - `labels.csv` stores absolute Windows paths in `filepath`, and
+    `model/train.py` reads them. The training and evaluation scripts find no
+    crops on another machine.
