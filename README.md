@@ -18,7 +18,8 @@
 > fire it triggered destroyed buildings by different mechanisms (311 fire, 131
 > seismic). The image-only classifier reaches F1 0.79 on the destroyed class
 > against a leakage-free held-out test split, reported separately from the
-> dataset's label-validation F1 of 0.94.
+> dataset's label-validation F1 of 0.94. A rule that marks every building in
+> the fire zone as destroyed scores 0.86 on the same split (see Error analysis).
 
 ---
 
@@ -30,6 +31,10 @@ Given a bounding box over a damaged area, SiteLens:
 2. Classifies per-building damage (destroyed vs survived; multi-class extension planned) against ground-truth polygons.
 3. Generates a structured inspection report describing damage at building and zone level.
 4. Presents the result via an interactive demo.
+
+As of v0.9.1 these stages exist as separate pieces of code. Nothing chains
+them, and the demo shows precomputed predictions. There is no single entry
+point from bounding box to report yet.
 
 The demonstration target is the Wajima Asaichi morning market district. On 1 January 2024, the Noto Peninsula earthquake triggered a fire in this district that destroyed approximately 200 stalls across 48,000 m². The dataset distinguishes 311 fire-damage and 131 seismic-damage buildings among 442 destroyed structures, a strong test case for multi-cause attribution.
 
