@@ -19,7 +19,11 @@ on:
 jobs:
   browser-wake:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -31,47 +35,6 @@ jobs:
           npm install playwright
           npx playwright install --with-deps chromium
 
-      - name: Load the app in a real browser
-        run: |
-          cat > wake.js <<'EOF'
-          const { chromium } = require('playwright');
-          (async () => {
-            const browser = await chromium.launch();
-            const page = await browser.newPage();
-            try {
-              await page.goto('https://sitelens.streamlit.app/', {
-                waitUntil: 'domcontentloaded',
-                timeout: 120000
-              });
-            } catch (e) {
-              console.log('Initial load slow or errored, continuing to check for wake button:', e.message);
-            }
-
-            // If the app is asleep, Streamlit shows a button to bring it back.
-            // Text has varied ("Yes, get this app back up!", "get this app back up").
-            try {
-              const btn = page.getByRole('button', { name: /get this app back up/i });
-              if (await btn.count()) {
-                console.log('App was asleep. Clicking wake button.');
-                await btn.first().click();
-              } else {
-                console.log('No wake button found (app likely already awake).');
-              }
-            } catch (e) {
-              console.log('Wake-button check skipped:', e.message);
-            }
-
-            // Give it time to spin up and register the session as active.
-            await page.waitForTimeout(20000);
-            try {
-              console.log('Final page title:', await page.title());
-            } catch (e) {}
-            await browser.close();
-          })();
-          EOF
-          node wake.js
-        # Never let a slow wake fail the run; the request itself is the point.
-        continue-on-error: true
-#          EOF
-#          node wake.js
-# ---------------------------------------------------------------------------
+      # Fails the job if the app has not rendered within five minutes.
+      - name: Load the app in a real browser and wake it if asleep
+        run: node .github/scripts/wake_app.js
