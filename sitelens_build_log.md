@@ -574,7 +574,7 @@ Reviewer: DF. First commit from the Fedora environment.
 
 ## 13. 2026-12-19
 
-Truth pass, tagged v0.9.1. First step of the December phase (inference path,
+Truth pass, to be tagged v0.9.1. First step of the December phase (inference path,
 agent, container, retrain). Read at commit 6f319c7.
 
 - **Removed.** `pipeline/run_inference.py`, `report/generator.py`,
@@ -591,6 +591,14 @@ agent, container, retrain). Read at commit 6f319c7.
   walkthrough of the scripts is still open. The Vescovo wording follows the
   28 Aug correction in four places. One qualifying sentence sits next to each
   of the two headline claims.
+- **"Leakage-free" reworded** in the README (twice) and in
+  `SiteLens_competency_mapping.md` (twice). The split shares no building IDs,
+  but test and training crops share pixels (see below). Earlier entries in this
+  log keep the old wording as the record of what was believed.
+- **Added.** `docs/phase_brief_2026-12-19.md`, trimmed for the public
+  repository. `analysis/review/contact_sheet.py`, the generator of the 4 Sep
+  contact sheet, until now untracked; its output is byte-identical to the
+  committed HTML.
 - **data/README.** The two READMEs are one. Eleven statements corrected
   against the code.
 - **Correction to section 6, Week 10.** The entry "Thin agent build (Mon 25 May
@@ -606,18 +614,24 @@ agent, container, retrain). Read at commit 6f319c7.
   far more often.
 - **Correction, 4 Sep.** The crop-review entry had been appended twice (commits
   fdfce9f and d287edf). The second copy is removed.
+- **Keep-awake.** GitHub had disabled the workflow for inactivity; its last run
+  was on 3 Nov, 60 days after the 4 Sep commit. Re-enabled on 19 Dec, and a
+  manual run succeeded.
+- **Local files (Fedora).** Weights, GeoPackage and crops are on the BRIDGE
+  partition. The mosaic GeoTIFF and `.env` were not found on this machine.
 - **Found on 19 Dec, not acted on.**
-  - The keep-awake workflow shows as Disabled on the Actions tab. Last run
-    #1166 on 3 Nov, 60 days after the 4 Sep commit. The demo was asleep on
-    19 Dec. [confirm]
   - 289 of the 296 test crops share pixels with at least one training crop, and
     140 have half or more of their window inside a single training crop (25%
     context padding, random split by building). No ID is on both sides of the
     split; pixels are. To be committed as a script with the Step 1 leakage
-    test. [confirm]
+    test.
   - `pipeline/fetch_gsi_tiles.py` writes the mosaic into the GeoTIFF after a
     brightness, contrast and gamma adjustment. The classifier has only seen
     adjusted imagery, so an inference path has to apply the same adjustment.
   - `labels.csv` stores absolute Windows paths in `filepath`, and
     `model/train.py` reads them. The training and evaluation scripts find no
     crops on another machine.
+
+**State at the end of the entry.** Tagged: nothing yet. Half-done: v0.9.1 waits
+for the README Author line. Next action: settle that line, tag v0.9.1, then
+agree the packaging and start `fetch_tiles(bbox, layer)` with its test.
