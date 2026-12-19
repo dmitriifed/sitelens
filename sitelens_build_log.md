@@ -587,8 +587,9 @@ agent, container, retrain). Read at commit 6f319c7.
   is reported in the Evaluation section: recall 0.86 inside the fire zone and
   0.19 outside it, fire-flag rule F1 0.86 against the model's 0.79, 95%
   agreement with the flag, one 0.85 km by 0.73 km mosaic. That closes the
-  "findings not transcribed" note of section 12 for the README; the manual
-  walkthrough of the scripts is still open. The Vescovo wording follows the
+  "findings not transcribed" note of section 12. The manual walkthrough is also
+  done, as DF confirmed on 19 Dec; this repository holds no notes of it. The
+  Vescovo wording follows the
   28 Aug correction in four places. One qualifying sentence sits next to each
   of the two headline claims. The Author line names what this repository shows:
   ML and computer vision, no longer robotics.
@@ -628,6 +629,11 @@ agent, container, retrain). Read at commit 6f319c7.
   instead of 1,994, and the reported metrics stand as measured on that set. A
   unique key is needed before any wider extraction, where `manual` will repeat
   far more often.
+- **Correction to the 27 Aug audit, dropped classes.** The audit says 37
+  class-9 (obstructed) buildings were dropped at extraction.
+  `data/noto_crops/extraction_summary.json` records 2 in class 9 and 37 in
+  class 99 (missing or inconsistent). The model is still never evaluated on
+  either group, but only 2 of the 39 are labelled obstructed.
 - **Correction, 4 Sep.** The crop-review entry had been appended twice (commits
   fdfce9f and d287edf). The second copy is removed.
 - **Keep-awake.** GitHub had disabled the workflow for inactivity; its last run
