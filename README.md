@@ -18,7 +18,7 @@
 > fire it triggered destroyed buildings by different mechanisms (311 fire, 131
 > seismic). The image-only classifier reaches F1 0.79 on the destroyed class
 > against a leakage-free held-out test split, reported separately from the
-> dataset's human ground-survey F1 of 0.94.
+> dataset's label-validation F1 of 0.94.
 
 ---
 
@@ -112,9 +112,11 @@ ROC-AUC 0.918.
 
 The two F1 figures measure different things. The SiteLens model is image-only:
 F1 = 0.789 on the destroyed class (0.870 macro), evaluated against a held-out
-split of the Vescovo labels. The Vescovo et al. 2025 figure of 0.94 is a human
-ground survey (n = 140,208), describing label quality rather than model
-performance.
+split of the Vescovo labels. The Vescovo et al. 2025 figure of 0.94 is label
+validation: agreement between the authors' multi-source visual assessment and
+independent ground-survey photographs, measured on an independently surveyed
+validation subset of the 140,208 buildings. It describes label quality rather
+than model performance.
 
 ### Error analysis (1 September 2026)
 
@@ -151,11 +153,11 @@ model identifies destroyed buildings in general.
 
 This project uses two open datasets, both with full attribution preserved in derived outputs:
 
-**Building damage labels.** Vescovo, R. et al. (2025). *Noto Peninsula 2024 earthquake building damage assessment.* Zenodo. https://doi.org/10.5281/zenodo.11055711. Licensed CC-BY 4.0. n = 140,208 buildings, F1 = 0.94 against ground survey.
+**Building damage labels.** Vescovo, R. et al. (2025). *Noto Peninsula 2024 earthquake building damage assessment.* Zenodo. https://doi.org/10.5281/zenodo.11055711. Licensed CC-BY 4.0. n = 140,208 buildings; F1 = 0.94 on an independently surveyed validation subset.
 
 **Aerial imagery.** Geospatial Information Authority of Japan (GSI). Post-event orthophoto tiles, captured 11 January 2024, ~0.47 m/pixel at zoom 18. Required attribution on derivatives: 「地理院タイル」 (Map tiles by GSI).
 
-**Note.** The 0.94 above is human ground-survey label quality, not an image-only model score; the SiteLens model reports its own measured F1 separately (see Evaluation).
+**Note.** The 0.94 above is label-validation quality on a surveyed subset, not an image-only model score; the SiteLens model reports its own measured F1 separately (see Evaluation).
 
 ## Repository structure
 
