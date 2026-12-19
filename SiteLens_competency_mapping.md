@@ -29,7 +29,7 @@ Repository: https://github.com/dmitriifed/sitelens · Live demo: https://sitelen
 | Transformer inference | Gemini 2.5 Flash for audience-specific report generation and cross-assessment summary. |
 | Tokenisation | Embedding and LLM tokenisation as part of the retrieval and generation stages. |
 | Prompt engineering | Audience-specific translation prompts (insurance / structural engineering / legal); deterministic facts passed to the model as context rather than derived inside the prompt. |
-| Agentic AI / context engineering | Deterministic-where-derivable, generative-where-judgment-is-needed pipeline design; pre-computed facts materialised and fed forward as attributable context. |
+| Context engineering | Deterministic-where-derivable, generative-where-judgment-is-needed pipeline design; pre-computed facts materialised and fed forward as attributable context. |
 
 ## Data and engineering
 
