@@ -590,7 +590,8 @@ agent, container, retrain). Read at commit 6f319c7.
   "findings not transcribed" note of section 12 for the README; the manual
   walkthrough of the scripts is still open. The Vescovo wording follows the
   28 Aug correction in four places. One qualifying sentence sits next to each
-  of the two headline claims.
+  of the two headline claims. The Author line names what this repository shows:
+  ML and computer vision, no longer robotics.
 - **"Leakage-free" reworded** in the README (twice) and in
   `SiteLens_competency_mapping.md` (twice). The split shares no building IDs,
   but test and training crops share pixels (see below). Earlier entries in this
@@ -652,5 +653,5 @@ agent, container, retrain). Read at commit 6f319c7.
     crops on another machine.
 
 **State at the end of the entry.** Tagged: nothing yet. Half-done: v0.9.1 waits
-for the README Author line. Next action: settle that line, tag v0.9.1, then
-agree the packaging and start `fetch_tiles(bbox, layer)` with its test.
+for the review of the full diff. Next action: finish that review, tag v0.9.1,
+then agree the packaging and start `fetch_tiles(bbox, layer)` with its test.

@@ -207,7 +207,7 @@ SiteLens is the software demonstration layer of Sensing Risk, an early-stage ven
 
 ## Author
 
-Dmitrii Fedorov - computational architect transitioning to ML/CV/robotics for the built environment.
+Dmitrii Fedorov - computational architect building ML and computer vision tools for the built environment.
 
 ## License
 
