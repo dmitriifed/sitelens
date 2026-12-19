@@ -17,9 +17,10 @@
 > case, the Wajima Asaichi market, where the 1 January 2024 earthquake and the
 > fire it triggered destroyed buildings by different mechanisms (311 fire, 131
 > seismic). The image-only classifier reaches F1 0.79 on the destroyed class
-> against a leakage-free held-out test split, reported separately from the
-> dataset's label-validation F1 of 0.94. A rule that marks every building in
-> the fire zone as destroyed scores 0.86 on the same split (see Error analysis).
+> on a held-out test split with no shared building IDs, reported separately
+> from the dataset's label-validation F1 of 0.94. A rule that marks every
+> building in the fire zone as destroyed scores 0.86 on the same split (see
+> Error analysis).
 
 ---
 
@@ -102,8 +103,12 @@ case.
 
 ### Evaluation
 
-Per-class metrics on a leakage-free held-out test split (n = 296),
-deduplicated by building ID. Accuracy is reported but not relied on: on a
+Per-class metrics on a held-out test split (n = 296). No building ID is in
+both the training and the test set, but pixels are shared: 289 of the 296 test
+crops overlap at least one training crop, and 140 have half or more of their
+window inside a single training crop. Crops carry 25% context padding and the
+split is random by building within one mosaic, so these figures may be
+optimistic for a new area. Accuracy is reported but not relied on: on a
 3.5:1 imbalance it is uninformative, and destroyed-class recall is what
 matters for triage.
 

@@ -17,7 +17,7 @@ Repository: https://github.com/dmitriifed/sitelens · Live demo: https://sitelen
 | Loss function | `BCEWithLogitsLoss` with `pos_weight` derived from the training split to handle the imbalance. |
 | Overfitting (diagnosis & control) | Frozen pretrained backbone, data augmentation, and early stopping on validation macro-F1; train/val curves monitored. |
 | Regularisation | Transfer learning, augmentation, and early stopping as complementary regularisers. |
-| Model evaluation | Leakage-free held-out test split (deduplicated by building id), per-class precision/recall/F1, confusion matrix, ROC-AUC. Results reported honestly: model F1 (destroyed 0.79, macro 0.87) stated separately from the ground-survey benchmark (0.94), never conflated. |
+| Model evaluation | Held-out test split with no shared building IDs (neighbouring crops do share pixels), per-class precision/recall/F1, confusion matrix, ROC-AUC. Results reported honestly: model F1 (destroyed 0.79, macro 0.87) stated separately from the dataset's label-validation figure (0.94), never conflated. |
 
 ## Generative AI and LLMs
 
@@ -52,5 +52,5 @@ Repository: https://github.com/dmitriifed/sitelens · Live demo: https://sitelen
 
 *Each row corresponds to a deliverable that can be inspected directly in the
 repository. The project is presented honestly: performance figures are reported
-against a leakage-free test split and are never overstated relative to the
-ground-truth benchmark.*
+on a held-out test split with no shared building IDs; its limits are stated in
+the README's Evaluation section.*
