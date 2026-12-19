@@ -599,6 +599,21 @@ agent, container, retrain). Read at commit 6f319c7.
   repository. `analysis/review/contact_sheet.py`, the generator of the 4 Sep
   contact sheet, until now untracked; its output is byte-identical to the
   committed HTML.
+- **Checks committed.** `analysis/checks/` holds two standard-library scripts
+  and their output: one recomputes the README's error-analysis figures, the
+  other measures the pixel overlap between test and training crops.
+- **Error-analysis scripts repaired.** `errors.py` stopped with a KeyError
+  before sections F and G, and `sweep.py` wrote outside the repository. All six
+  scripts were rerun and `OUTPUT.txt` replaced. Every number in the 1 Sep
+  capture is unchanged and `sweep_results.csv` is byte-identical.
+- **Test split.** The README said "locked to file". It now says what correction
+  1 of the 27 Aug audit found: `train.py` rewrites the file on every run. The
+  write-once guard is still to be built.
+- **Competency mapping.** The row "Agentic AI / context engineering" is now
+  "Context engineering". There is no agent before v1.1.
+- **"Upload" wording, closed for the repository.** The Step 0 list asked to
+  remove text saying that users upload imagery. A search of the tracked text
+  files found none, and where it was seen is not remembered.
 - **data/README.** The two READMEs are one. Eleven statements corrected
   against the code.
 - **Correction to section 6, Week 10.** The entry "Thin agent build (Mon 25 May
@@ -615,16 +630,20 @@ agent, container, retrain). Read at commit 6f319c7.
 - **Correction, 4 Sep.** The crop-review entry had been appended twice (commits
   fdfce9f and d287edf). The second copy is removed.
 - **Keep-awake.** GitHub had disabled the workflow for inactivity; its last run
-  was on 3 Nov, 60 days after the 4 Sep commit. Re-enabled on 19 Dec, and a
-  manual run succeeded.
+  was on 3 Nov, 60 days after the 4 Sep commit. Re-enabled on 19 Dec. The
+  manual run 50515119431 finished green but did not wake the demo: it logged
+  "No wake button found" two seconds after the page load began, before the
+  sleep screen had rendered, and `continue-on-error` would have hidden any
+  failure. A green run of this workflow has never been evidence that the demo
+  was awake. The fix is on its own branch, `fix/keep-awake`.
 - **Local files (Fedora).** Weights, GeoPackage and crops are on the BRIDGE
   partition. The mosaic GeoTIFF and `.env` were not found on this machine.
 - **Found on 19 Dec, not acted on.**
   - 289 of the 296 test crops share pixels with at least one training crop, and
     140 have half or more of their window inside a single training crop (25%
     context padding, random split by building). No ID is on both sides of the
-    split; pixels are. To be committed as a script with the Step 1 leakage
-    test.
+    split; pixels are. The script is `analysis/checks/crop_overlap_check.py`;
+    the Step 1 leakage test is to measure the same thing.
   - `pipeline/fetch_gsi_tiles.py` writes the mosaic into the GeoTIFF after a
     brightness, contrast and gamma adjustment. The classifier has only seen
     adjusted imagery, so an inference path has to apply the same adjustment.
