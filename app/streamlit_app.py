@@ -605,7 +605,7 @@ if not st.session_state.get("entered", False):
         "SiteLens reads post-disaster aerial imagery and returns a per-building "
         "damage assessment a field inspector can act on. It works over the Noto "
         "Peninsula 2024 earthquake and fire zone, pairing Japanese government "
-        "orthophotos with peer-reviewed ground-survey damage labels "
+        "orthophotos with peer-reviewed damage labels "
         "(Vescovo et al. 2025). Pull up any building, see how it was classified "
         "and which affected buildings sit nearest to it, then generate a written "
         "assessment for the person who has to read it."

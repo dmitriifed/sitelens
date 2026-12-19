@@ -584,15 +584,18 @@ agent, container, retrain). Read at commit 6f319c7.
   the May plan and is left as written; the README structure section is the
   current one.
 - **README.** The structure section matches the tree. The 1 Sep error analysis
-  is reported in the Evaluation section: recall 0.86 inside the fire zone and
+  is reported in the Error analysis section: recall 0.86 inside the fire zone and
   0.19 outside it, fire-flag rule F1 0.86 against the model's 0.79, 95%
   agreement with the flag, one 0.85 km by 0.73 km mosaic. That closes the
-  "findings not transcribed" note of section 12. The manual walkthrough is also
-  done, as DF confirmed on 19 Dec; this repository holds no notes of it. The
-  Vescovo wording follows the
-  28 Aug correction in four places. One qualifying sentence sits next to each
-  of the two headline claims. The Author line names what this repository shows:
-  ML and computer vision, no longer robotics.
+  "findings not transcribed" note of section 12. DF's manual review of the
+  findings was finished in September, as he confirmed on 19 Dec; the review of
+  all 19 validation misses is the 4 Sep entry. A line-by-line walkthrough of
+  the training and analysis scripts is not recorded in this repository; those
+  scripts are read function by function as Step 1 turns them into importable
+  functions. The Vescovo wording follows the 28 Aug correction in four places.
+  One qualifying sentence sits next to each of the two headline claims. The
+  Author line names what this repository shows: ML and computer vision, no
+  longer robotics.
 - **"Leakage-free" reworded** in the README (twice) and in
   `SiteLens_competency_mapping.md` (twice). The split shares no building IDs,
   but test and training crops share pixels (see below). Earlier entries in this
@@ -623,21 +626,33 @@ agent, container, retrain). Read at commit 6f319c7.
   or since.
 - **Correction to the Week 11 entry, fix 3.** `labels.csv` does not hold 27
   duplicate building IDs. It holds 28 different footprints that share the ID
-  `manual` (25 survived, 3 destroyed). `drop_duplicates(subset="s_fid")` kept
-  one and dropped 27 distinct buildings. No building sat on both sides of the
-  split for this reason. The effect of the fix is a working set of 1,967
-  instead of 1,994, and the reported metrics stand as measured on that set. A
-  unique key is needed before any wider extraction, where `manual` will repeat
-  far more often.
-- **Correction to the 27 Aug audit, dropped classes.** The audit says 37
-  class-9 (obstructed) buildings were dropped at extraction.
+  `manual` (25 survived, 3 destroyed). The contamination that fix 3 removed
+  was real, but its cause was this shared ID, not duplicate rows.
+  `evaluate.py` selects the test rows by `s_fid` (lines 43-44). In the first
+  run 6 `manual` rows were in the test split, so all 28 were scored: 322 rows
+  instead of 300, and 22 of them had been in the training set (20) or the
+  validation set (2). The split itself put no row on both sides.
+  `drop_duplicates(subset="s_fid")` ended this by keeping one `manual` row and
+  dropping 27 distinct buildings, which leaves a working set of 1,967 instead
+  of 1,994. The reported metrics stand as measured on that set. A unique key
+  is needed before any wider extraction, where `manual` will repeat far more
+  often, and the Step 1 leakage test should assert it.
+- **Correction to the 18 May entry and the 27 Aug audit, dropped classes.** The
+  18 May entry pairs the counts as "37 + 2 ambiguous labels dropped (damage_val
+  9 obstructed and 99 inconsistent per schema)", and the audit says 37 class-9
+  (obstructed) buildings were dropped at extraction.
   `data/noto_crops/extraction_summary.json` records 2 in class 9 and 37 in
   class 99 (missing or inconsistent). The model is still never evaluated on
   either group, but only 2 of the 39 are labelled obstructed.
 - **Correction, 4 Sep.** The crop-review entry had been appended twice (commits
   fdfce9f and d287edf). The second copy is removed.
 - **Keep-awake.** GitHub had disabled the workflow for inactivity; its last run
-  was on 3 Nov, 60 days after the 4 Sep commit. Re-enabled on 19 Dec. The
+  was on 3 Nov, 60 days after the 4 Sep commit. Re-enabled on 19 Dec.
+  Disabled again by hand that evening, so that the demo can fall asleep for a
+  real wake test. GitHub ran the every-10-minutes schedule about three times a
+  day in early November, with gaps up to 8 h 45 min, and not at all in the two
+  hours it was enabled on 19 Dec. Streamlit sleeps an app after 12 hours
+  without traffic, so the job can shorten a sleep but cannot rule one out. The
   manual run 50515119431 finished green but did not wake the demo: it logged
   "No wake button found" two seconds after the page load began, before the
   sleep screen had rendered, and `continue-on-error` would have hidden any
@@ -657,7 +672,18 @@ agent, container, retrain). Read at commit 6f319c7.
   - `labels.csv` stores absolute Windows paths in `filepath`, and
     `model/train.py` reads them. The training and evaluation scripts find no
     crops on another machine.
+  - The report layer still writes "n=140,208, F1=0.94 against ground survey"
+    into every report (`src/translation/bundle.py:168`,
+    `src/translation/prompts.py:68`). It feeds the prompts, so it changes with
+    the report harness in Step 1.
+  - `pipeline/fetch_gsi_tiles.py` writes the mosaic as EPSG:4326 with a
+    transform that is linear in latitude (lines 201-212), while the stitched
+    tile rows are Web Mercator. Read from the code, not measured on the file.
+    Estimated misplacement: under 1 cm across this mosaic, about 0.17 m over
+    0.03 degrees of latitude, about 1.9 m over 0.1 degrees. It matters for
+    `fetch_tiles` and for the wider-Noto step.
 
-**State at the end of the entry.** Tagged: nothing yet. Half-done: v0.9.1 waits
-for the review of the full diff. Next action: finish that review, tag v0.9.1,
-then agree the packaging and start `fetch_tiles(bbox, layer)` with its test.
+**State at the tag.** v0.9.1 is this commit. Half-done: `fix/keep-awake`, tested
+on stand-in pages only; a real wake has not been observed. Next action: agree
+the packaging, then `fetch_tiles(bbox, layer)` with its test and the test
+workflow.

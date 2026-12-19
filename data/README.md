@@ -80,7 +80,7 @@ Vescovo et al. report F1 = 0.94. This is label validation: agreement between the
 SiteLens is image-only. The model is trained and evaluated separately against a held-out split of the Vescovo labels; its F1 is lower than 0.94, which is the correct result for image-only classification.
 
 Every audience-facing output (README, demo, papers) reports the two numbers separately:
-- Vescovo et al. 2025 ground truth: F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208.
+- Vescovo et al. 2025 labels: F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208.
 - SiteLens model: F1 = [measured] (image-only, evaluated against a held-out test split).
 
 ## Data Flow

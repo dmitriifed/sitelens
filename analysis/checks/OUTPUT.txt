@@ -18,4 +18,3 @@ IDs on both sides of the split: 0 (train 1376, test 296)
 test crops sharing pixels with at least one training crop: 289 of 296
 test crops with a quarter or more of their window inside one training crop: 247 of 296
 test crops with half or more of their window inside one training crop: 140 of 296
-

@@ -80,12 +80,12 @@ The training set is self-assembled. GSI post-event orthophoto tiles
 (Geospatial Information Authority of Japan) were georeferenced against the
 peer-reviewed Vescovo et al. 2025 Noto Peninsula damage labels (Zenodo,
 CC-BY 4.0) and run through a custom extraction pipeline
-(`pipeline/extract_crops.py`) that produced 1,967 per-building crops, each
-carrying full provenance: source polygon ID, centroid, pixel-space window,
-and the git commit that generated it. Demonstration area: the Wajima Asaichi
-market, where the 1 January 2024 earthquake triggered a fire, splitting 311
-fire-damaged from 131 seismic-damaged buildings into a multi-cause attribution
-case.
+(`pipeline/extract_crops.py`) that wrote 1,994 per-building crops, 1,967 of
+them in the working set, each carrying full provenance: source polygon ID,
+centroid, pixel-space window, and the git commit that generated it.
+Demonstration area: the Wajima Asaichi market, where the 1 January 2024
+earthquake triggered a fire, splitting 311 fire-damaged from 131
+seismic-damaged buildings into a multi-cause attribution case.
 
 ### Models
 
@@ -134,7 +134,7 @@ than model performance.
 
 The per-building error review is done. The scripts and their captured output
 are in `analysis/error_analysis_20260901/` and run from the committed CSVs
-alone. Two independent checks are in `analysis/checks/`, with their output:
+alone. Two separate checks are in `analysis/checks/`, with their output:
 `verify_readme_numbers.py` recomputes the figures in this section, and
 `crop_overlap_check.py` the pixel overlap reported above. Figures are on the
 held-out split (n = 296, 65 destroyed) unless stated.

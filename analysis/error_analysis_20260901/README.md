@@ -18,5 +18,5 @@ with a KeyError before sections F and G, and `sweep.py` wrote its table to a
 path outside the repository. Every number in the 1 Sep capture is unchanged,
 and `sweep_results.csv` is byte-identical.
 
-The findings are reported in the Evaluation section of the repository README
-and in section 13 of `sitelens_build_log.md`.
+The findings are reported in the Error analysis section of the repository
+README and in section 13 of `sitelens_build_log.md`.

@@ -53,4 +53,4 @@ Repository: https://github.com/dmitriifed/sitelens · Live demo: https://sitelen
 *Each row corresponds to a deliverable that can be inspected directly in the
 repository. The project is presented honestly: performance figures are reported
 on a held-out test split with no shared building IDs; its limits are stated in
-the README's Evaluation section.*
+the README's Evaluation and Error analysis sections.*
