@@ -710,3 +710,25 @@ corrected landing text.
 **State at the end of the entry.** Tagged: v0.9.1. Half-done: nothing. Next
 action: agree the packaging, then `fetch_tiles(bbox, layer)` with its test and
 the test workflow.
+
+## 15. 2026-12-21
+
+- **The published predictions reproduce.** With torch 2.16.0+cpu and
+  torchvision 0.29.2+cpu, the June weights score all 1,967 crops: 1,959 equal
+  `data/noto_crops/predictions.csv` at 4 decimals, 8 differ by 0.0001, no label
+  flips, test metrics unchanged.
+- **Weights published** as the GitHub Release `weights-v1` (tag on 948ed32),
+  sha256 `a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba`.
+- **GPU precision.** On the laptop GPU (torch 2.16.0+cu132), PyTorch's default
+  runs convolutions in TF32, and probabilities then differ from CPU by up to
+  0.0020, with no label flips. With `torch.backends.cudnn.conv.fp32_precision =
+  "ieee"` the largest difference is 4.5e-06. The Step 1 scoring code is to run
+  in IEEE fp32.
+- **Found on 21 Dec, not acted on.** The demo's list names the PyTorch CPU index
+  as an extra index. That index also mirrors old versions of ordinary packages,
+  and uv by default takes a package from the first index that has it. So a
+  plain install of the list gives the demo 2022-era `requests` (2.28.1) and
+  `urllib3` (1.26.13), as the demo's Cloud log of 20 Dec shows. It would also
+  give `certifi` 2022.12.7, but the platform then installs certifi>=2026.10.19
+  itself, and the same log shows certifi 2026.11.20 in the end. To be fixed
+  when the demo's list is next changed on purpose.
