@@ -687,3 +687,26 @@ agent, container, retrain). Read at commit 6f319c7.
 on stand-in pages only; a real wake has not been observed. Next action: agree
 the packaging, then `fetch_tiles(bbox, layer)` with its test and the test
 workflow.
+
+## 14. 2026-12-20
+
+v0.9.1 pushed with `main` (d44bf84). The demo redeployed and showed the
+corrected landing text.
+
+- **Keep-awake fix tested on the sleeping demo and merged.** The demo was
+  left without visitors from about 22:00 on 19 Dec and was seen asleep at
+  19:17 on 20 Dec, by a check that does not click. Run 50655778843 of
+  `fix/keep-awake` (7c96b69) saw the sleep screen at 4.3 s, clicked, and saw
+  the app at 40.4 s; it was still up after the 20 s hold. The landing page
+  then rendered without errors. Merged into `main` unchanged. The workflow is
+  enabled again. A scheduled run can now wake the demo, and a failed wake
+  fails the job. Because GitHub runs the schedule irregularly, the demo can
+  still fall asleep between runs.
+- **Correction to section 13, keep-awake.** "About three times a day in early
+  November": the scheduled runs were 5, 3 and 3 on 1, 2 and 3 Nov. Also,
+  "tested on stand-in pages only" left out one run against the real demo on
+  19 Dec, which found it already awake and so did not test a wake.
+
+**State at the end of the entry.** Tagged: v0.9.1. Half-done: nothing. Next
+action: agree the packaging, then `fetch_tiles(bbox, layer)` with its test and
+the test workflow.
