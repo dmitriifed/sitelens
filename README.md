@@ -180,10 +180,9 @@ This project uses two open datasets, both with full attribution preserved in der
 sitelens/
 ├── README.md                   (this file)
 ├── LICENSE
-├── requirements.txt
 ├── sitelens_build_log.md       (project decisions log)
 ├── SiteLens_competency_mapping.md  (bootcamp curriculum mapping, June 2026)
-├── app/                        (Streamlit demo; classifier predictions are precomputed, not run live)
+├── app/                        (Streamlit demo and its pinned dependency list; classifier predictions are precomputed, not run live)
 ├── src/
 │   ├── translation/            (report layer: facts computed in code, Gemini 2.5 Flash for wording)
 │   ├── retrieval/              (Pinecone client)

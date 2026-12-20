@@ -108,7 +108,7 @@ All code in this project is MIT licensed (see ../LICENSE). All outputs that incl
 To set up a fresh environment:
 ```bash
 cd ..
-pip install -r requirements.txt
+pip install -r app/requirements.txt
 ```
 
 Then fetch tiles for the hero zone and validate with `regenerate_multihazard.py` as a first reproducibility test.
