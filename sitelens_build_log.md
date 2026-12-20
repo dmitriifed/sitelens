@@ -732,3 +732,19 @@ the test workflow.
   give `certifi` 2022.12.7, but the platform then installs certifi>=2026.10.19
   itself, and the same log shows certifi 2026.11.20 in the end. To be fixed
   when the demo's list is next changed on purpose.
+- **Demo dependencies moved to `app/` and pinned.** Pushed alone as 441c5f4 at
+  01:19 on 21 Dec. `app/requirements.in` is the old list, unchanged;
+  `app/requirements.txt` pins 176 packages, so that a root `uv.lock` in Step 1
+  cannot change what the demo installs.
+  - Before the push: the demo's Cloud log of 20 Dec (Python 3.14.11) lists 175
+    installed packages, and every version equals its pin. The 176th, certifi,
+    was already present.
+  - After the push, the Cloud log of 21 Dec shows the install from
+    `/mount/src/sitelens/app/requirements.txt` on Python 3.14.11. uv changed one
+    package, certifi 2026.11.20 to its pin 2022.12.7, and the platform then
+    installed certifi 2026.11.20 again. No installed version differs from its
+    pin, and the log shows no errors.
+  - DF's checks after the redeploy all worked as usual: the landing page; a
+    scenario from the dropdown with ASSESS; a coordinator summary that is not a
+    copy of the assessment line; REPORT for one audience.
+  - Both Cloud logs are kept outside the repository.
