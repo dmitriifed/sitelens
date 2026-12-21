@@ -800,3 +800,63 @@ the test workflow.
   `pipeline/fetch_gsi_tiles.py` (brightness 1 + 30/255, contrast 1.5,
   gamma 0.7) as a pure function in `sitelens/` with its test, then
   `fetch_tiles(bbox, layer)`.
+
+## 16. 2026-12-21, evening: Step 1 part A, the data path
+
+Four functions in `sitelens/`, each pushed with its test: `adjust_image`
+(e6baf08), `fetch_tiles` (483d6e5), `load_footprints` (4fda411) and
+`extract_crops` (abfb042).
+
+- **`adjust_image`** equals the PIL sequence of `pipeline/fetch_gsi_tiles.py`
+  pixel for pixel. PIL's contrast step pivots on the mean grey level of the
+  whole image, so the pivot is returned and can be passed in.
+- **`fetch_tiles`** returns the raw mosaic with its transform in EPSG:3857
+  from the tile grid. Unlike the legacy fetcher, a failed request raises
+  instead of leaving a black tile.
+- **`load_footprints`** keys every building by the GeoPackage feature id.
+  With the published mosaic bounds it reads 2,084 footprints, as the legacy
+  run did, and all 1,994 rows of `labels.csv` find their footprint by read
+  position with the same `s_fid`, `damage_val` and centroid.
+- **Regeneration of the published crops**, run once on this machine: 42 tiles
+  fetched from GSI, none empty; contrast pivot of the published mosaic **86**.
+  - With the legacy EPSG:4326 georeferencing: all 1,994 crops are identical to
+    the published ones, byte for byte (largest pixel difference 0), and the
+    same 51 buildings are skipped, all as `edge_fill`.
+  - With correct Web Mercator georeferencing: the same 1,994 names and the
+    same 51 skips. The windows move by at most 0.0168 px, but no crop is
+    identical: the largest pixel difference is 214, while the mean absolute
+    difference per crop has a median of 0.15 and a maximum of 1.88 grey
+    levels. The cause is GDAL's boundless windowed read, not the
+    georeferencing: on the legacy raster alone, moving a window by 0.001 px
+    changes every crop by up to 9 grey levels, and a boundless read differs
+    from a plain read of the same window by up to 30.
+  - So the published numbers are reproducible from GSI with the new
+    functions, using the legacy georeferencing. Whether the model scores the
+    Web Mercator crops the same is a question for `classify`, which is to be
+    checked on both sets.
+- The published crops are not in git: `data/noto_crops/all` links to the
+  BRIDGE drive. CI uses a fixture of one tile, five footprints and three
+  published crops, with attributions, in `tests/fixtures/`.
+
+**State at the end of the entry.** Tagged: nothing new (next tag v1.0).
+Half-done: nothing. Next action: `classify`, which must reproduce
+`predictions.csv`, with the weights fetched by their sha256.
+
+## Open items
+
+Small items, to be fixed together before the v1.0 tag.
+
+- The demo's list names the PyTorch CPU index as an extra index, which gives
+  it 2022-era `requests` and `urllib3` (section 15). Next regeneration of
+  `app/requirements.txt` with `--python-version 3.14`.
+- `st.components.v1.html` at `app/streamlit_app.py:972` is to be removed by
+  Streamlit; the pin on 1.68.0 keeps it working.
+- Streamlit's file watcher failed with "inotify instance limit reached" after
+  the reboot of 21 Dec.
+- 289 of 296 test crops share pixels with a training crop; the training split
+  still keys rows by `s_fid`. A leakage test in Step 1 is to assert a unique
+  key.
+- The User-Agent of `sitelens/tiles.py` still names the old project
+  ("SensingRisk-prototype/0.1"), copied from the legacy fetcher.
+- `pipeline/fetch_gsi_tiles.py` still writes its GeoTIFF in EPSG:4326 with a
+  transform linear in latitude; `sitelens.tiles` supersedes it.
