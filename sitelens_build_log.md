@@ -759,3 +759,20 @@ the test workflow.
   call is at `app/streamlit_app.py:972`, at the top level. The pin on
   streamlit 1.68.0 is what keeps it working. To be replaced when the app is
   next changed on purpose.
+- **`resolve_device` and the test suite**, pushed as 51db3aa. The tests run
+  against sitelens as installed from its wheel (`UV_NO_EDITABLE=1`, `uv run
+  pytest`, `--import-mode=importlib`), because the editable install puts the
+  repository root on the import path. `tests/conftest.py` refuses network
+  connections and host-name lookups, and skips tests marked gpu without CUDA.
+- **Test workflow green on its first run.** `.github/workflows/tests.yml`,
+  pushed as a78f981; run 50838973245 on main: 9 passed, 1 skipped (gpu) on
+  Python 3.12 and on 3.14, torch 2.16.0+cpu from the lock, uv 0.12.3. uv's
+  install line does not show whether a package is editable, so the run itself
+  did not prove a wheel install. `tests/test_install.py` now checks it: it
+  fails when sitelens is editable or the repository's folders are importable
+  (checked locally both ways). Its first CI run is still to be seen.
+
+**State at the end of the entry.** Tagged: v0.9.1. The groundwork for Step 1
+is in place: one package, one lock, the device in one place, and a test
+workflow on main. Next action: the image adjustment as a pure function with its
+test, then `fetch_tiles(bbox, layer)`.
