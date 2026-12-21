@@ -1,0 +1,48 @@
+# Runs the pytest suite against the installed sitelens package, on CPU.
+#
+# UV_NO_EDITABLE=1 for the whole job: an editable install puts the repository
+# root on the import path, so code that imports from src/ or pipeline/ would
+# pass here and fail from the wheel. With the variable set, every uv command in
+# the job installs sitelens as a wheel, including the implicit sync in uv run.
+#
+# GPU tests are skipped by tests/conftest.py, because CI has no CUDA.
+
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]   # the laptop's version and the demo's version
+    env:
+      UV_NO_EDITABLE: "1"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.12.3"          # the uv that wrote uv.lock
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+
+      - name: Install from the lock, CPU torch
+        run: uv sync --locked --extra cpu --group dev
+
+      # The same extra and group as the sync, so that this step states exactly
+      # which environment the tests run in.
+      - name: Run the tests
+        run: uv run --locked --extra cpu --group dev pytest
