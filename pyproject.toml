@@ -17,7 +17,8 @@ dependencies = [
 ]
 
 # torch and torchvision come from one of two PyTorch indexes, chosen by extra:
-# cpu for CI and the API image, cu132 for a machine with a CUDA 13.2 driver.
+# cpu for CI and the API image; cu132 for an NVIDIA GPU. The cu132 wheels bring
+# their own CUDA 13.2 libraries and need only a driver new enough for them.
 [project.optional-dependencies]
 cpu = ["torch==2.16.0", "torchvision==0.29.2"]
 cu132 = ["torch==2.16.0", "torchvision==0.29.2"]
@@ -36,6 +37,14 @@ module-root = ""
 
 [tool.uv]
 conflicts = [[{ extra = "cpu" }, { extra = "cu132" }]]
+# Rebuild the package when its source changes, also in a non-editable install.
+cache-keys = [{ file = "pyproject.toml" }, { file = "sitelens/**/*.py" }]
+
+# Tests import sitelens as installed, not from the repository root.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib --strict-markers"
+markers = ["gpu: needs a CUDA GPU; skipped when none is available"]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

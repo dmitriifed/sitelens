@@ -196,11 +196,13 @@ sitelens/
 ├── analysis/                   (error analysis of 1 September 2026, checks of the README figures, split dumps, crop review sheet)
 ├── notebooks/                  (exploratory notebooks, weeks 8 and 9)
 ├── docs/                       (figures, December phase brief, notes on keeping the demo awake)
+├── tests/                      (pytest suite for the sitelens package)
 └── .github/                    (keep-awake job for the demo, its wake script and that script's test)
 ```
 
-Not built yet: a single entry point from bounding box to report, tests, and a
-test workflow. The model weights are not committed.
+Not built yet: a single entry point from bounding box to report, and a test
+workflow. The model weights are not committed; they are published as the
+GitHub Release `weights-v1`.
 
 ## Context
 
