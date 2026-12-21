@@ -842,6 +842,32 @@ Four functions in `sitelens/`, each pushed with its test: `adjust_image`
 Half-done: nothing. Next action: `classify`, which must reproduce
 `predictions.csv`, with the weights fetched by their sha256.
 
+## 17. 2026-12-22: `classify`
+
+- **`classify`** (afab208) scores crops with MobileNetV2 and the published
+  weights, loaded only if their sha256 is that of the release `weights-v1`,
+  in IEEE fp32 on any device. The test workflow now downloads the release
+  asset and checks its sha256 before pytest, and the classification test fails
+  in CI if the file is missing.
+- **The published numbers, end to end from GSI.** The 1,994 crops regenerated
+  by `fetch_tiles`, `adjust_image`, `load_footprints` and `extract_crops` with
+  the legacy EPSG:4326 georeferencing, scored by `classify` on the CPU: all
+  1,967 rows of `predictions.csv` within 0.0002 (largest difference 0.00005),
+  no label flips; on the 296 test buildings TP 45, FP 4, FN 20, destroyed-class
+  F1 0.789, ROC-AUC 0.918, as published.
+- **The Web Mercator crops score differently.** Their pixels differ from the
+  published crops by a median of 0.15 grey levels per crop (section 16), but
+  probabilities move by up to 0.128 and 12 of 1,967 labels flip, all of them
+  with a probability between 0.42 and 0.57 in `predictions.csv`. On the test
+  set one building flips to a false positive: TP 45, FP 5, FN 20, F1 0.783,
+  AUC 0.912. So the classifier is sensitive to sub-pixel changes in how a crop
+  is cut, and the published numbers hold for the legacy georeferencing only.
+  Which georeferencing `run_inference` uses is to be decided before it is
+  written.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
+Next action: the georeferencing decision, then `build_records` and `report`.
+
 ## Open items
 
 Small items, to be fixed together before the v1.0 tag.
