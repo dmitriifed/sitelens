@@ -19,7 +19,10 @@ def test_name_lookup_is_refused():
 def test_worker_processes_still_start():
     import multiprocessing
 
-    process = multiprocessing.Process(target=int)
+    # forkserver, Python 3.14's default, starts workers through a Unix-domain
+    # socket. Named here so 3.12 takes the same path and does not fork a process
+    # in which torch has started threads.
+    process = multiprocessing.get_context("forkserver").Process(target=int)
     process.start()
     process.join(30)
     assert process.exitcode == 0

@@ -42,7 +42,19 @@ jobs:
       - name: Install from the lock, CPU torch
         run: uv sync --locked --extra cpu --group dev
 
+      # The published weights, from the release weights-v1, checked by sha256
+      # before any test runs, so that pytest itself never uses the network.
+      - name: Download the published weights
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/mobilenetv2_noto.pt" \
+            https://github.com/dmitriifed/sitelens/releases/download/weights-v1/mobilenetv2_noto.pt
+          echo "a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba  $RUNNER_TEMP/mobilenetv2_noto.pt" | sha256sum -c -
+
       # The same extra and group as the sync, so that this step states exactly
-      # which environment the tests run in.
+      # which environment the tests run in. Without the weights the
+      # classification test fails here instead of skipping.
       - name: Run the tests
+        env:
+          SITELENS_WEIGHTS: ${{ runner.temp }}/mobilenetv2_noto.pt
+          SITELENS_REQUIRE_WEIGHTS: "1"
         run: uv run --locked --extra cpu --group dev pytest
