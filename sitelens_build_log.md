@@ -770,9 +770,33 @@ the test workflow.
   install line does not show whether a package is editable, so the run itself
   did not prove a wheel install. `tests/test_install.py` now checks it: it
   fails when sitelens is editable or the repository's folders are importable
-  (checked locally both ways). Its first CI run is still to be seen.
+  (checked locally both ways). Run 50843743726 on 7c8f821: 11 passed, 1
+  skipped on Python 3.12 and 3.14, so CI now checks the wheel install itself.
+- **Demo reboot with the root `uv.lock` present**, 16:19 UTC on 21 Dec. The
+  cold start installed from `/mount/src/sitelens/app/requirements.txt` on
+  Python 3.14.11; Streamlit listed `app/requirements.txt`, `uv.lock` and
+  `pyproject.toml` and named `app/requirements.txt` as used. All 176 packages
+  were installed at their pinned versions, and certifi ended at 2026.11.20. The
+  landing page rendered without errors.
+- **Found on 21 Dec, not acted on.** After the reboot, Streamlit's file watcher
+  failed with "inotify instance limit reached" on the host. The app runs; it
+  cannot reload itself when its source changes while running, and a push still
+  updates it. To be looked at if an update does not appear.
+- **Tagged v0.9.2** on 7c8f821: the sitelens package, one lockfile with torch
+  by extra (cpu or cu132), `resolve_device`, and the test suite run against the
+  installed wheel by the test workflow on Python 3.12 and 3.14. Nothing about
+  the pipeline yet.
 
-**State at the end of the entry.** Tagged: v0.9.1. The groundwork for Step 1
-is in place: one package, one lock, the device in one place, and a test
-workflow on main. Next action: the image adjustment as a pure function with its
-test, then `fetch_tiles(bbox, layer)`.
+**State at the end of the session, 21 Dec.**
+- Tagged: v0.9.1 (truth pass), v0.9.2 (package, lock, tests, workflow), and
+  the release `weights-v1` (the classifier weights behind the published
+  numbers).
+- Half-done: nothing in progress. Open findings, not acted on: the PyTorch
+  extra index in the demo's list (2022-era requests and urllib3), the
+  `st.components.v1.html` removal warning, the file-watcher error after the
+  reboot, the shared ID `manual` needing a unique key, and the pixel overlap
+  between test and training crops.
+- First action for the next session: the image adjustment of
+  `pipeline/fetch_gsi_tiles.py` (brightness 1 + 30/255, contrast 1.5,
+  gamma 0.7) as a pure function in `sitelens/` with its test, then
+  `fetch_tiles(bbox, layer)`.
