@@ -748,3 +748,14 @@ the test workflow.
     scenario from the dropdown with ASSESS; a coordinator summary that is not a
     copy of the assessment line; REPORT for one audience.
   - Both Cloud logs are kept outside the repository.
+- **`pyproject.toml`, `uv.lock` and an empty `sitelens` package**, pushed as
+  e819884 at 02:06 on 21 Dec. The demo's Cloud log shows a code-only update
+  for it at 00:06:35 UTC ("Pulling code changes", "Processed dependencies",
+  "Updated app", no install). So a root `uv.lock` did not change what the demo
+  installs, as section 15 predicted from Streamlit's documented lookup order.
+  The commit message of e819884 stated this before the log had been read.
+- **Found on 21 Dec, not acted on.** The Cloud log shows, on every run, the
+  warning that `st.components.v1.html` "will be removed after 2026-06-01". The
+  call is at `app/streamlit_app.py:972`, at the top level. The pin on
+  streamlit 1.68.0 is what keeps it working. To be replaced when the app is
+  next changed on purpose.
