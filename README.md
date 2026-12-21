@@ -180,6 +180,8 @@ This project uses two open datasets, both with full attribution preserved in der
 sitelens/
 ├── README.md                   (this file)
 ├── LICENSE
+├── pyproject.toml, uv.lock     (the sitelens package and its locked dependencies; torch by extra: cpu or cu132)
+├── sitelens/                   (the package; Step 1 moves the pipeline into it as functions)
 ├── sitelens_build_log.md       (project decisions log)
 ├── SiteLens_competency_mapping.md  (bootcamp curriculum mapping, June 2026)
 ├── app/                        (Streamlit demo and its pinned dependency list; classifier predictions are precomputed, not run live)

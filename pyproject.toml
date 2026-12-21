@@ -1,0 +1,58 @@
+[project]
+name = "sitelens"
+version = "0.9.1"
+description = "Per-building damage assessment from post-event aerial imagery"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "geopandas",
+    "mercantile",
+    "numpy",
+    "pandas",
+    "pillow",
+    "rasterio",
+    "requests",
+    "shapely",
+]
+
+# torch and torchvision come from one of two PyTorch indexes, chosen by extra:
+# cpu for CI and the API image, cu132 for a machine with a CUDA 13.2 driver.
+[project.optional-dependencies]
+cpu = ["torch==2.16.0", "torchvision==0.29.2"]
+cu132 = ["torch==2.16.0", "torchvision==0.29.2"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["uv_build>=0.12.3,<0.13"]
+build-backend = "uv_build"
+
+# The package is sitelens/ at the repository root; nothing else is packaged.
+[tool.uv.build-backend]
+module-name = "sitelens"
+module-root = ""
+
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "cu132" }]]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu132", extra = "cu132" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu132", extra = "cu132" },
+]
