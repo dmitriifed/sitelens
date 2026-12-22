@@ -868,6 +868,42 @@ Half-done: nothing. Next action: `classify`, which must reproduce
 **State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
 Next action: the georeferencing decision, then `build_records` and `report`.
 
+## 18. 2026-12-22: Web Mercator, and `build_records`
+
+- **Georeferencing, decided by DF on 22 Dec: one code path.** Every raster
+  keeps the grid it was made on, labelled truthfully. A mosaic from
+  `fetch_tiles` is EPSG:3857. A GeoTIFF from the user keeps its own CRS and
+  transform and is never reprojected or relabelled; the footprints are
+  converted to the raster, as `crop_window` does. The legacy EPSG:4326 label
+  survives only in the test that proves the published crops can be
+  regenerated. Both sets of numbers stand as measured: the published crops
+  F1 0.789, AUC 0.918; the same weights through the v1.0 path F1 0.783, AUC
+  0.912, with 12 of 1,967 labels changed.
+- **Correction to section 16.** It says the Web Mercator crops differ from the
+  published ones because of GDAL's boundless read, not the georeferencing. That
+  is wrong. Every window moved, by under 0.02 px, and bilinear interpolation
+  carries the move into every pixel. The boundless read explains only rare
+  large values such as the 214. Measured on the regenerated crops: 4 of 1,994
+  pairs have a pixel differing by more than 8 grey levels, and the largest
+  difference per pair has a median of 2 and a 99th percentile of 3. The review
+  chat found the same on the fixture tile, with an independent bilinear
+  sampler.
+- **The 12 flipped labels** have a largest pixel difference of 1 to 3 in eleven
+  crops and 7 in one, and none has a value more than 8 apart. So the flips are
+  the model's sensitivity near 0.5 to a window moved by under 0.02 px, not
+  damaged pixels.
+- **`build_records`** (7fd3e28) writes one JSON-ready record per scored
+  building. The model's answer is `p_destroyed` and `predicted`. The label
+  from the footprint file is kept apart as `reference_label` and
+  `reference_damage_val`, because the old report layer reads `damage_val` to
+  choose the next action. Each record also says where it came from: the raster
+  source, its CRS, the window, the preprocessing (adjustment and pivot 86, pad
+  rule, reader, rasterio and GDAL versions), the weights' sha256, the threshold
+  and the precision mode.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
+Next action: `report(record, audience)`.
+
 ## Open items
 
 Small items, to be fixed together before the v1.0 tag.
@@ -886,3 +922,15 @@ Small items, to be fixed together before the v1.0 tag.
   ("SensingRisk-prototype/0.1"), copied from the legacy fetcher.
 - `pipeline/fetch_gsi_tiles.py` still writes its GeoTIFF in EPSG:4326 with a
   transform linear in latitude; `sitelens.tiles` supersedes it.
+
+For later steps, not before v1.0:
+
+- Step 4: pad, distances and areas in metres in a metric CRS (EPSG:6675,
+  JGD2011 / Japan Plane Rectangular CS VII), never measured in EPSG:3857, where
+  lengths read 1.26 times too long at Wajima.
+- Step 4: train with window jitter and report a stability figure next to F1.
+  How far the outlines sit from the roofs in this imagery has not been
+  measured.
+- Step 2: the band where a sub-pixel move flips the label (published
+  probability 0.42 to 0.57) as the first measured definition of low confidence
+  for `escalate_to_human`.
