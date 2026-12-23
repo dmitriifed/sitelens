@@ -1272,6 +1272,7 @@ cu132 = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "fastapi" },
     { name = "httpx2" },
     { name = "pytest" },
 ]
@@ -1297,6 +1298,7 @@ provides-extras = ["cpu", "cu132", "api"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "fastapi" },
     { name = "httpx2" },
     { name = "pytest" },
 ]

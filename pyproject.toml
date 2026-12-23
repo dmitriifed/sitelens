@@ -29,7 +29,9 @@ api = ["fastapi", "uvicorn"]
 sitelens = "sitelens.cli:main"
 
 [dependency-groups]
-dev = ["pytest", "httpx2"]  # httpx2: Starlette's TestClient, used by the API tests
+# fastapi and httpx2 (Starlette's TestClient) for the API tests, so that the
+# suite runs with or without the api extra.
+dev = ["pytest", "fastapi", "httpx2"]
 
 [build-system]
 requires = ["uv_build>=0.12.3,<0.13"]
