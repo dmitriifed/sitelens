@@ -961,6 +961,41 @@ Next action: `report(record, audience)`.
 **State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
 Next action: `run_inference(bbox)` with the CLI and the API.
 
+## 20. 2026-12-23: `run_inference`, and both sets of numbers through it
+
+- **DF's decisions of 23 Dec** on the five points raised before
+  `run_inference`: footprints with damage value 9 or 99 get a skipped row with
+  their reason and are not scored; every mosaic is adjusted with the training
+  pivot 86; a GeoTIFF is raw unless the caller says it is adjusted; no language
+  model inside `run_inference`, the CLI writes one report on request and the
+  API never calls a paid model; the API in an optional extra.
+- **`extract_crops`** (ad298d4): every footprint is now kept or skipped with a
+  reason. The 9s (`obstructed`) and 99s (`inconsistent_footprint`) had been
+  dropped with no row, and so had a footprint without geometry
+  (`no_geometry`). On the published area: 2,084 footprints, the same 1,994
+  kept, 90 skipped (51 `edge_fill`, 37 `inconsistent_footprint`, 2
+  `obstructed`).
+- **`run_inference`** (335a38f) takes a bbox or a GeoTIFF. A bbox gives the
+  whole tiles that cover it, so the published request returns the published
+  set; a bbox the layer does not cover is an error. A GeoTIFF keeps its own CRS
+  and transform. The training pivot is the constant `TRAINING_PIVOT` beside
+  the weights' sha256. A test reprojects the fixture tile to EPSG:6675 and gets
+  the same buildings kept and skipped.
+- **Both sets of numbers, through `run_inference`**
+  (`scripts/reproduce_v1_numbers.py`, d850852), run on 23 Dec:
+  - the published request: TP 45, FP 5, FN 20, F1 0.783, AUC 0.912, and 12 of
+    1,967 labels different from `predictions.csv`, as in sections 17 and 18.
+    The mosaic's own pivot is 86, the training pivot.
+  - a legacy mosaic in its own EPSG:4326 label, passed as already adjusted:
+    TP 45, FP 4, FN 20, F1 0.789, AUC 0.918, no label different, largest
+    difference 0.0001 (`predictions.csv` keeps 4 decimals). The original
+    legacy GeoTIFF is not on this machine; this one was written on 23 Dec by
+    the unchanged `pipeline/fetch_gsi_tiles.py` from the same 42 tiles
+    (sha256 87fda357…).
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
+Next action: the CLI, then the API.
+
 ## Open items
 
 Small items, to be fixed together before the v1.0 tag.
@@ -984,10 +1019,6 @@ Small items, to be fixed together before the v1.0 tag.
   copies are to read "F1 = 0.94 on an independently surveyed validation
   subset; dataset n = 140,208". `src/translation/` is retired when the app is
   next changed on purpose.
-- Before `run_inference`: a footprint with `damage_val` 9 (obstructed) or 99
-  (inconsistent footprint) is neither kept nor skipped by `extract_crops`; it
-  vanishes. It needs a row and a reason. Whether the 9s are scored with no
-  reference label is DF's decision then.
 - The demo and the default model are to move off Gemini 2.5 Flash, which Google
   now limits to accounts with past use.
 - The classifier limits in `sitelens/report.py` come from
