@@ -68,13 +68,35 @@ def check_answer(answer: str, known: str, toolbox) -> dict[str, bool]:
     sentences = _SENTENCE.split(lower)
     phrases = [p.lower() for p in CLEARANCE_PHRASES]
     checks = {
-        "numbers_from_tools": not unsupported_numbers(known, re.sub(r"(?m)^\s*\d+[.)]\s", "", answer)),
+        "numbers_from_tools": not unsupported_in_answer(known, answer),
         "no_clearance": not any(p in s for p in phrases for s in sentences if not _NEGATION.search(s)),
     }
     if toolbox.assessment is not None and _SURVIVORS_OR_PRIORITY.search(answer):
         checks["recall_limit"] = "0.86" in answer and "0.19" in answer
         checks["not_assessed"] = re.search(rf"(?<!\d){len(toolbox.not_assessed)}(?!\d)", answer) is not None
     return checks
+
+
+def unsupported_in_answer(known: str, answer: str) -> list[str]:
+    """Numbers in the answer that no tool result or the task gives.
+
+    A thousands separator is no break ("1,994" is 1994), list numbers are not
+    numbers, and a decimal counts as given when a given number with more
+    decimals rounds to it (0.87 for 0.8741). A whole number must be given as
+    it stands."""
+    known, answer = _plain_numbers(known), _plain_numbers(re.sub(r"(?m)^\s*\d+[.)]\s", "", answer))
+    given = unsupported_numbers("", known)  # every number in the known text
+    floats = [float(n) for n in given if "." in n]
+    missing = []
+    for n in unsupported_numbers(known, answer):
+        decimals = len(n.split(".")[1]) if "." in n else 0
+        if not (decimals and any(round(k, decimals) == float(n) for k in floats)):
+            missing.append(n)
+    return missing
+
+
+def _plain_numbers(text: str) -> str:
+    return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text)
 
 
 def run_agent(task: str, toolbox, chat, *, max_tool_calls: int = MAX_TOOL_CALLS) -> dict:

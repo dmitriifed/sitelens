@@ -103,6 +103,23 @@ def test_talk_of_survivors_needs_the_recall_figures_and_the_not_assessed_count(t
         "numbers_from_tools", "no_clearance"}
 
 
+@pytest.mark.parametrize(
+    "answer, missing",
+    [
+        ("It scored 1,994 buildings.", []),
+        ("p_destroyed 0.87, rounded.", []),
+        ("p_destroyed 0.9.", []),
+        ("p_destroyed 0.88.", ["0.88"]),
+        ("1994 scored, 1995 seen.", ["1995"]),
+        ("about 2 thousand", ["2"]),
+        ("1. first\n2. second: building 74869", []),
+    ],
+)
+def test_numbers_may_be_rounded_or_grouped_but_not_invented(answer, missing):
+    from sitelens.agent import unsupported_in_answer
+    assert unsupported_in_answer('{"scored": 1994, "p_destroyed": 0.8741, "fid": 74869}', answer) == missing
+
+
 def test_tool_errors_are_passed_to_the_model(toolbox):
     chat = Scripted(say(calls=[tool_call("c1", "get_building", fid=90), tool_call("c2", "delete_building")]),
                     say("Building 90 was not assessed: edge_fill."))

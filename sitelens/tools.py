@@ -176,6 +176,7 @@ class Toolbox:
             return problem
         record = self.records[fid]
         out = {k: v for k, v in record.items() if k not in ("provenance", "window")}
+        out["p_destroyed"] = round(record["p_destroyed"], 4)  # as list_buildings gives it
         out["escalated"] = self.escalations.get(fid, [])
         return out
 
