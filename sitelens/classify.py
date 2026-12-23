@@ -43,13 +43,18 @@ def build_model() -> nn.Module:
 
 
 def load_weights(path: Path | str, sha256: str = WEIGHTS_SHA256) -> nn.Module:
-    """The model with the weights at `path`, on the CPU, after checking their sha256."""
+    """The model with the weights at `path`, on the CPU, after checking their sha256.
+
+    The model carries the checked sha256 as `weights_sha256`, so that a record
+    can name the weights it was scored with; a model built any other way has none.
+    """
     data = Path(path).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     if digest != sha256:
         raise ValueError(f"weights at {path} have sha256 {digest}, expected {sha256}")
     model = build_model()
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+    model.weights_sha256 = digest
     return model.eval()
 
 

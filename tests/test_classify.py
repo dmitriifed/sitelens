@@ -7,7 +7,7 @@ import pytest
 import torch
 from PIL import Image
 
-from sitelens.classify import PRECISION, build_model, classify, load_weights
+from sitelens.classify import PRECISION, WEIGHTS_SHA256, build_model, classify, load_weights
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DATA = Path(__file__).parents[1] / "data" / "noto_crops"
@@ -41,7 +41,9 @@ def test_published_weights_reproduce_predictions_csv(weights_path):
     predictions = pd.read_csv(DATA / "predictions.csv").merge(labels[["s_fid", "name"]], on="s_fid")
     expected = predictions.set_index("name").loc[PUBLISHED]
 
-    probabilities = classify(published_crops(), load_weights(weights_path), device="cpu")
+    model = load_weights(weights_path)
+    assert model.weights_sha256 == WEIGHTS_SHA256
+    probabilities = classify(published_crops(), model, device="cpu")
 
     # predictions.csv stores 4 decimals.
     np.testing.assert_allclose(probabilities, expected["pred_prob"], atol=2e-4)

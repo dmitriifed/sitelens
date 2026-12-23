@@ -126,7 +126,7 @@ def test_failed_request_raises_and_is_not_cached(tmp_path):
 
 def test_all_tiles_empty_raises():
     session = FakeSession(missing={(x, y) for x in range(230755, 230762) for y in range(101669, 101675)})
-    with pytest.raises(RuntimeError, match="no tile"):
+    with pytest.raises(tiles_module.NotCovered, match="no tile"):
         fetch_tiles(PUBLISHED_BBOX, PUBLISHED_LAYER, session=session)
 
 

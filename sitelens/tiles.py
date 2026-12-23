@@ -27,6 +27,10 @@ MIN_TILE_BYTES = 200  # a response this small is a blank tile, as in the legacy 
 _LAYER_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
+class NotCovered(RuntimeError):
+    """No tile of the layer has content in the requested bbox."""
+
+
 @dataclass(frozen=True)
 class Mosaic:
     """A stitched mosaic: raw tile pixels, not adjusted, and where they are."""
@@ -93,7 +97,7 @@ def fetch_tiles(
         image[row : row + TILE_SIZE, col : col + TILE_SIZE] = _decode(content, tile)
 
     if len(empty) == len(tiles):
-        raise RuntimeError(f"no tile of layer {layer!r} at zoom {zoom} has content in {bbox}")
+        raise NotCovered(f"no tile of layer {layer!r} at zoom {zoom} has content in {bbox}")
     return Mosaic(image, transform, "EPSG:3857", tiles, empty)
 
 

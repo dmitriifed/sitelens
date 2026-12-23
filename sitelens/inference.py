@@ -19,7 +19,7 @@ from sitelens.classify import TRAINING_PIVOT, classify, load_weights
 from sitelens.crops import FOOTPRINT_CRS, extract_crops
 from sitelens.footprints import load_footprints
 from sitelens.records import build_records
-from sitelens.tiles import MAX_TILES, Mosaic, fetch_tiles
+from sitelens.tiles import MAX_TILES, Mosaic, NotCovered, fetch_tiles
 
 LAYER = "20240102noto_wazimanaka_0111do"  # GSI post-event orthophoto, Wajima centre, 11 Jan 2024
 ZOOM = 18
@@ -51,7 +51,8 @@ def run_inference(
     adjusted already; then it is not adjusted again.
 
     `footprints` is the Vescovo GeoPackage. `weights` is a path to the
-    published weights (checked by sha256) or a loaded model.
+    published weights (checked by sha256) or a loaded model. Each record names
+    the sha256 that load_weights checked, or none for a model built otherwise.
 
     Returns a JSON-ready dict: records (one per scored building, from
     build_records), skipped (one row per footprint not scored, with its
@@ -62,14 +63,14 @@ def run_inference(
         raise ValueError("give exactly one of bbox and geotiff")
     if weights is None:
         raise ValueError("weights are required: a path to the published weights or a loaded model")
+    if adjusted and bbox is not None:
+        raise ValueError("adjusted=True belongs to a GeoTIFF; GSI tiles are always raw")
 
     if bbox is not None:
         try:
             raster = fetch_tiles(bbox, layer, zoom=zoom, session=session, cache_dir=cache_dir, max_tiles=max_tiles)
-        except RuntimeError as error:
-            if "has content" in str(error):
-                raise ValueError(f"layer {layer} does not cover the bbox {bbox}") from None
-            raise
+        except NotCovered:
+            raise ValueError(f"layer {layer} does not cover the bbox {bbox}") from None
         source = {"layer": layer, "zoom": zoom, "bbox": list(bbox),
                   "tiles": len(raster.tiles), "empty_tiles": len(raster.empty)}
     else:
@@ -88,7 +89,10 @@ def run_inference(
     images, kept, skipped = extract_crops(Mosaic(image, raster.transform, raster.crs, raster.tiles, raster.empty), found)
     model = load_weights(weights) if isinstance(weights, (str, Path)) else weights
     probs = classify(images, model, device=device)
-    records = build_records(kept, probs, found, source=source, raster_crs=raster.crs, pivot=used)
+    # The sha256 load_weights checked; None for a model that did not come from it.
+    sha256 = getattr(model, "weights_sha256", None)
+    records = build_records(kept, probs, found, source=source, raster_crs=raster.crs, pivot=used,
+                            weights_sha256=sha256)
     return {
         "records": records,
         "skipped": [_row(fid, row) for fid, row in skipped.iterrows()],

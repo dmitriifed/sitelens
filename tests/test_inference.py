@@ -147,6 +147,16 @@ def test_bad_calls_raise(gpkg, model, raw_tile, tmp_path):
         run_inference(inner_bbox(), geotiff=tmp_path / "x.tif", footprints=gpkg, weights=model)
     with pytest.raises(ValueError, match="weights are required"):
         run_inference(inner_bbox(), footprints=gpkg, session=FakeSession())
+    with pytest.raises(ValueError, match="belongs to a GeoTIFF"):
+        run_inference(inner_bbox(), adjusted=True, footprints=gpkg, weights=model, session=FakeSession())
+
+
+def test_a_model_not_from_load_weights_names_no_weights(gpkg, model):
+    result = run_inference(inner_bbox(), footprints=gpkg, weights=model, session=FakeSession())
+    assert all(r["provenance"]["weights_sha256"] is None for r in result["records"])
+    model.weights_sha256 = "ab" * 32
+    result = run_inference(inner_bbox(), footprints=gpkg, weights=model, session=FakeSession())
+    assert all(r["provenance"]["weights_sha256"] == "ab" * 32 for r in result["records"])
 
 
 def test_a_geotiff_without_crs_or_with_one_band_is_refused(tmp_path, raw_tile):
