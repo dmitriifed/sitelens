@@ -12,6 +12,16 @@ LAYER = "v2.5"
 CRS = "EPSG:4326"
 
 
+def check_footprints(path: Path | str, layer: str = LAYER) -> None:
+    """Raise unless `path` is a readable file with the footprint layer: for a
+    server to check once at start rather than fail on every request."""
+    if not Path(path).is_file():
+        raise FileNotFoundError(f"no footprints file at {path}")
+    layers = set(gpd.list_layers(path)["name"])
+    if layer not in layers:
+        raise ValueError(f"{path} has no layer {layer!r}; it has {sorted(layers)}")
+
+
 def load_footprints(
     bbox: tuple[float, float, float, float], path: Path | str, layer: str = LAYER
 ) -> gpd.GeoDataFrame:

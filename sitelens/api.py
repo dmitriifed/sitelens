@@ -19,6 +19,8 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from sitelens.classify import load_weights
+from sitelens.errors import BadInput
+from sitelens.footprints import check_footprints
 from sitelens.inference import LAYER, ZOOM, run_inference
 
 API_MAX_TILES = 120  # about three times the published mosaic of 42 tiles
@@ -31,7 +33,16 @@ class AssessRequest(BaseModel):
 def create_app(*, footprints: Path | str, weights, max_tiles: int = API_MAX_TILES, cache_dir: Path | None = None,
                session=None, device=None) -> FastAPI:
     """The app. `weights` is a path to the published weights, loaded here once,
-    or a loaded model; `session` and `cache_dir` are passed to fetch_tiles."""
+    or a loaded model; `session` and `cache_dir` are passed to fetch_tiles.
+
+    The footprints file is checked here, so that a wrong path or a missing layer
+    stops the start instead of failing every request.
+
+    The caller's faults (BadInput: a malformed bbox, too many tiles, an area the
+    layer does not cover) are 422 and a failed request to GSI is 502. Anything
+    else is a plain 500, with the detail in the server's log, not in the answer.
+    """
+    check_footprints(footprints)
     model = load_weights(weights) if isinstance(weights, (str, Path)) else weights
     lock = threading.Lock()
     app = FastAPI(title="SiteLens", summary="Per-building damage predictions from GSI post-event imagery.")
@@ -47,9 +58,9 @@ def create_app(*, footprints: Path | str, weights, max_tiles: int = API_MAX_TILE
             try:
                 return run_inference(tuple(request.bbox), footprints=footprints, weights=model, session=session,
                                      cache_dir=cache_dir, max_tiles=max_tiles, device=device)
-            except ValueError as error:
+            except BadInput as error:
                 raise HTTPException(status_code=422, detail=str(error)) from None
-            except (RuntimeError, requests.RequestException) as error:
+            except requests.RequestException as error:
                 raise HTTPException(status_code=502, detail=f"fetching the imagery failed: {error}") from None
 
     return app

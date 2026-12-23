@@ -17,6 +17,8 @@ import requests
 from PIL import Image
 from rasterio.transform import Affine, from_bounds
 
+from sitelens.errors import BadInput
+
 TILE_URL = "https://cyberjapandata.gsi.go.jp/xyz/{layer}/{z}/{x}/{y}.png"
 TILE_SIZE = 256
 MAX_TILES = 1000
@@ -29,7 +31,7 @@ NO_SUCH_TILE = 404  # GSI's status for a tile outside the layer (asked for 18/0/
 _LAYER_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
-class NotCovered(RuntimeError):
+class NotCovered(BadInput):
     """No tile of the layer has content in the requested bbox."""
 
 
@@ -64,14 +66,14 @@ def fetch_tiles(
     """
     west, south, east, north = bbox
     if not (west < east and south < north):
-        raise ValueError(f"bbox must be (west, south, east, north); got {bbox}")
+        raise BadInput(f"bbox must be (west, south, east, north); got {bbox}")
     if not _LAYER_NAME.fullmatch(layer):
-        raise ValueError(f"unexpected layer name {layer!r}")
+        raise BadInput(f"unexpected layer name {layer!r}")
 
     # At most one tile past the limit is listed, so a huge bbox is refused at once.
     tiles = list(itertools.islice(mercantile.tiles(west, south, east, north, zooms=zoom), max_tiles + 1))
     if len(tiles) > max_tiles:
-        raise ValueError(f"more than {max_tiles} tiles requested; the limit is {max_tiles}")
+        raise BadInput(f"more than {max_tiles} tiles requested; the limit is {max_tiles}")
 
     x_min, x_max = min(t.x for t in tiles), max(t.x for t in tiles)
     y_min, y_max = min(t.y for t in tiles), max(t.y for t in tiles)

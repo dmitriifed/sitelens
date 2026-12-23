@@ -1,5 +1,6 @@
 import subprocess
 import sys
+from io import BytesIO
 from pathlib import Path
 
 import geopandas as gpd
@@ -8,6 +9,7 @@ import pytest
 import requests
 import torch
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from sitelens import api as api_module
 from sitelens import tiles as tiles_module
@@ -57,7 +59,8 @@ def model():
 
 
 def client(gpkg, model, **kwargs):
-    return TestClient(create_app(footprints=gpkg, weights=model, session=kwargs.pop("session", FakeSession()), **kwargs))
+    app = create_app(footprints=gpkg, weights=model, session=kwargs.pop("session", FakeSession()), **kwargs)
+    return TestClient(app, raise_server_exceptions=False)
 
 
 def inner_bbox():
@@ -104,6 +107,34 @@ def test_an_uncovered_bbox_is_422_and_a_failed_fetch_502(gpkg, model):
     assert uncovered.status_code == 422 and "does not cover" in uncovered.json()["detail"]
     failed = client(gpkg, model, session=FakeSession(fail=True)).post("/assess", json={"bbox": inner_bbox()})
     assert failed.status_code == 502 and "fetching the imagery failed" in failed.json()["detail"]
+
+
+def test_a_wrong_footprints_file_stops_the_start(tmp_path, model):
+    with pytest.raises(FileNotFoundError):
+        create_app(footprints=tmp_path / "missing.gpkg", weights=model)
+    other = tmp_path / "other.gpkg"
+    gpd.read_file(FIXTURES / "footprints_18_230758_101671.geojson").to_file(other, layer="v2.4", driver="GPKG")
+    with pytest.raises(ValueError, match="no layer 'v2.5'"):
+        create_app(footprints=other, weights=model)
+
+
+def test_a_fault_of_the_server_is_a_plain_500(gpkg, model, monkeypatch):
+    """Neither the model's error nor a bad tile from GSI is the caller's fault or a failed fetch."""
+    def out_of_memory(*args, **kwargs):
+        raise RuntimeError("CUDA out of memory")
+
+    monkeypatch.setattr(api_module, "run_inference", out_of_memory)
+    response = client(gpkg, model).post("/assess", json={"bbox": inner_bbox()})
+    assert response.status_code == 500 and "CUDA" not in response.text
+
+
+def test_a_tile_of_the_wrong_size_is_500_not_422(gpkg, model, monkeypatch):
+    small = Image.new("RGB", (128, 128), (90, 90, 90))
+    buffer = BytesIO()
+    small.save(buffer, format="PNG")
+    monkeypatch.setattr(FakeSession, "get", lambda self, url, timeout, headers: Response(200, buffer.getvalue()))
+    response = client(gpkg, model).post("/assess", json={"bbox": inner_bbox()})
+    assert response.status_code == 500
 
 
 def test_the_api_loads_no_language_model_code():

@@ -70,7 +70,7 @@ def run_inference(
         try:
             raster = fetch_tiles(bbox, layer, zoom=zoom, session=session, cache_dir=cache_dir, max_tiles=max_tiles)
         except NotCovered:
-            raise ValueError(f"layer {layer} does not cover the bbox {bbox}") from None
+            raise NotCovered(f"layer {layer} does not cover the bbox {bbox}") from None
         source = {"layer": layer, "zoom": zoom, "bbox": list(bbox),
                   "tiles": len(raster.tiles), "empty_tiles": len(raster.empty)}
     else:
