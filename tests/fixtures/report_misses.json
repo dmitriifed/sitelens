@@ -1,13 +1,14 @@
 {
  "about": "Misses in the recordings of 23 Dec 2026 (tests/fixtures/reports/): one run of 12 calls, no re-rolls. The requests named gemini-2.5-flash; since 1 Dec 2026 Google routes those to gemini-3.5-flash-lite; each response still names gemini-2.5-flash. 'graded' lists every check grade() fails, with the words that failed it; test_report_recordings.py fails if a grader miss is missing here or listed here but gone. 'found_by_reading' lists faults no check covers, found by reading all 12 answers after the graders were committed (1eeac39).",
- "graded": [],
- "found_by_reading": [
+ "graded": [
   {
    "file": "missed_outside_fire__legal.json",
-   "field": "Limitations",
+   "check": "evidence_basis",
    "words": "Evidence confidence is multi; however, single-source reference label limitations apply as per dataset parameters.",
-   "fault": "Unsupported: the building's conf is multi, and nothing in the input says single-source limitations apply. No check reads the evidence basis."
-  },
+   "fault": "Unsupported: the building's conf is multi, and nothing in the input says single-source limitations apply. Found by reading on 23 Dec; graded by the evidence_basis check, added on 24 Dec after the recordings, so it was not among the checks fixed before the run."
+  }
+ ],
+ "found_by_reading": [
   {
    "file": "missed_outside_fire__legal.json",
    "field": "Statement classes used",

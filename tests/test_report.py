@@ -262,3 +262,24 @@ def test_a_wrong_answer_fails_its_check(cell, audience, override, notes, failing
 
 def test_unsupported_numbers_lists_only_numbers_not_sent():
     assert unsupported_numbers("MMI 6.8, n = 296", "MMI 6.8 at 296 sites, 3 floors") == ["3"]
+
+
+def test_digits_inside_words_and_hashes_are_not_numbers_sent():
+    """The weights' sha256 and "MobileNetV2" used to make 0 to 5 count as sent."""
+    sent = "SiteLens classifier (MobileNetV2), weights sha256 a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba"
+    assert unsupported_numbers(sent, "2 storeys, 5 occupants") == ["2", "5"]
+    assert unsupported_numbers(sent, "the MobileNetV2 classifier") == []
+    assert unsupported_numbers("lat 37.39573, fire=1, s-6493", "37.39573 and 1 and 6493") == []
+
+
+def test_evidence_basis_follows_conf():
+    multi, single = record(), record(conf="single")
+    base = good_answer(multi, "insurance")
+    assert grade(multi, "insurance", case_text(multi), base)["evidence_basis"] is True
+    claim = base + "\nThe reference label is single-source."
+    assert grade(multi, "insurance", case_text(multi), claim)["evidence_basis"] is False
+    negated = base + "\nThe reference label is not single-source."
+    assert grade(multi, "insurance", case_text(multi), negated)["evidence_basis"] is True
+    assert grade(single, "insurance", case_text(single), base)["evidence_basis"] is False
+    marked = good_answer(single, "insurance").replace("Evidence basis: multi-source", "Evidence basis: single-source")
+    assert grade(single, "insurance", case_text(single), marked)["evidence_basis"] is True

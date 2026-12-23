@@ -229,6 +229,7 @@ FIELDS = {
 _NEGATION = re.compile(r"\b(?:not|never|cannot|without|neither|nor)\b|n't|ない|ません", re.I)
 _SENTENCE = re.compile(r"[\n。]|(?<=[.!?;])\s")
 _LIST_MARKER = re.compile(r"(?m)^\s*\d+[.)]\s")
+_SINGLE_SOURCE = re.compile(r"single[- ]source")
 
 
 def grade(record: dict, audience: str, sent: str, answer: str) -> dict[str, bool]:
@@ -263,6 +264,13 @@ def grade(record: dict, audience: str, sent: str, answer: str) -> dict[str, bool
         checks["no_clearance"] = not in_fields and not asserted
     if record["predicted"] == "destroyed" and "peril" in labels:
         checks["primary_peril"] = c["primary_peril"].replace("_", " ") in value["peril"].replace("_", " ")
+    # The evidence basis follows the record's conf: a single-source reference
+    # label is named when conf is "single", and only then. A negated mention
+    # ("not single-source") is no claim.
+    claims_single = any(
+        _SINGLE_SOURCE.search(s) and not _NEGATION.search(s) for s in _SENTENCE.split(answer.lower())
+    )
+    checks["evidence_basis"] = claims_single == (record.get("conf") == "single")
     if audience == "legal":
         checks["predicted_statement_class"] = "predicted" in _field(answer, "Statement classes used").lower()
     return checks
@@ -274,7 +282,10 @@ def unsupported_numbers(sent: str, answer: str) -> list[str]:
     return [n for n in _NUMBER.findall(answer) if n not in known]
 
 
-_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+# A number standing on its own: digits inside a word or a hash ("MobileNetV2",
+# the weights' sha256, a layer name) are not numbers the input states, and
+# would otherwise make most short numbers in an answer count as sent.
+_NUMBER = re.compile(r"(?<![A-Za-z0-9.])\d+(?:\.\d+)?(?![A-Za-z0-9])")
 
 
 def _field(text: str, label: str) -> str:
