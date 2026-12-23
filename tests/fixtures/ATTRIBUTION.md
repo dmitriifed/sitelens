@@ -11,3 +11,11 @@
   assessment. Zenodo. https://doi.org/10.5281/zenodo.11055711. CC-BY 4.0.
 - `bldg_000985.png`, `bldg_000986.png`, `bldg_000988.png`: three of the
   published 64 x 64 crops, derived from both sources above (CC-BY 4.0).
+- `report_cases.json`: four building records and the report requests made
+  from them. Each record carries Vescovo et al. attributes (`s_fid`, damage
+  label, municipality, hazard flags, MMI, `conf`) and a prediction from GSI
+  imagery; derived from both sources above (CC-BY 4.0).
+- `reports/*.json`: the 12 answers of gemini-2.5-flash to those requests,
+  recorded on 23 December 2026, with the requests themselves; they repeat
+  the attributes above.
+- `report_misses.json`: the faults found in those answers.
