@@ -73,6 +73,8 @@ Extracts one crop per building polygon from the orthophoto, padded by 25% for co
 
 **Outputs:** `noto_crops/all/` with numbered `.png` files (not committed), `labels.csv`, `extraction_skipped.csv`, `extraction_summary.json`
 
+`noto_crops/crop_fids.csv` gives every crop the GeoPackage feature id of its building, the unique key that `s_fid` is not. `scripts/make_crop_fids.py` wrote it from the GeoPackage; `tests/test_leakage.py` checks the splits by it.
+
 ## Framing Note: F1 Score Honesty
 
 Vescovo et al. report F1 = 0.94. This is label validation: agreement between the authors' multi-source visual assessment and independent ground-survey photographs, measured on an independently surveyed subset, not across the full dataset (n = 140,208).

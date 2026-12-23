@@ -1007,9 +1007,6 @@ Small items, to be fixed together before the v1.0 tag.
   Streamlit; the pin on 1.68.0 keeps it working.
 - Streamlit's file watcher failed with "inotify instance limit reached" after
   the reboot of 21 Dec.
-- 289 of 296 test crops share pixels with a training crop; the training split
-  still keys rows by `s_fid`. A leakage test in Step 1 is to assert a unique
-  key.
 - The User-Agent of `sitelens/tiles.py` still names the old project
   ("SensingRisk-prototype/0.1"), copied from the legacy fetcher.
 - `pipeline/fetch_gsi_tiles.py` still writes its GeoTIFF in EPSG:4326 with a
@@ -1062,6 +1059,11 @@ For later steps, not before v1.0:
 - Step 4: pad, distances and areas in metres in a metric CRS (EPSG:6675,
   JGD2011 / Japan Plane Rectangular CS VII), never measured in EPSG:3857, where
   lengths read 1.26 times too long at Wajima.
+- Step 4: split by a unique key (the feature id) and by place, so that no test
+  crop shares pixels with a training crop. Today 289 of 296 test crops do, and
+  140 have half or more of their window inside one training crop;
+  `tests/test_leakage.py` pins these figures, and the published numbers carry
+  that leakage.
 - Step 4: train with window jitter and report a stability figure next to F1.
   How far the outlines sit from the roofs in this imagery has not been
   measured.
