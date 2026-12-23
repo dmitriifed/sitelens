@@ -1127,6 +1127,53 @@ items, then Step 2.
 terminal lines (the model list and the served model version). Next action:
 `chat_with_tools`, then the tools.
 
+## 25. 2026-12-24: the agent, and its evaluation set before any run
+
+- **Built and pushed:** `chat_with_tools` (1cd9270), the six tools
+  (e4005a3), `run_agent` (2613b81). The tools hold the escalation rules in
+  code: `assess_area` escalates the band 0.42 to 0.57, the dataset's label
+  against the model's, and single-source labels (226 of 1,994 on the published
+  area); `write_report` escalates a building whose report fails its checks.
+  `list_buildings` takes a closed set of arguments; precedents carry the
+  dataset's label and the distance only.
+- **The final-answer checks, fitted to written answers before any run.** The
+  review chat ran `check_answer` on correct answers and found it failing them:
+  each recorded report passed on word for word (no count of buildings not
+  assessed), refusals that name a condition ("can only be approved ... after a
+  field inspection"), a sentence on precedents' reference labels, and
+  percentages. The checks now decide from the tool results, not the answer's
+  words, whether the recall and the not-assessed count are due (a list came
+  back, or the answer names a predicted survivor the tools showed, whose report
+  was not written); a negated or conditional sentence does not clear; "1,994",
+  rounding and percentages are read as the numbers they are. The prompt asks
+  for numbers as the tools give them and for a failed report check to be
+  named. `tests/test_evaluation.py` holds the table: answers that must pass and
+  answers that must fail, and a written correct conversation for each of the
+  25 tasks, which passes the loop's checks at the first answer and its task's
+  rule.
+- **The evaluation set** (`tests/fixtures/agent_tasks.json`): 5 development
+  and 20 reported tasks, each with expected tool calls, expected facts,
+  forbidden phrases and one pass rule, the rerun rule and the table's form in
+  its "about". The tasks were checked in review against the code; DF reads them
+  as the two tables before the reported run, and the set is frozen from that
+  run. The 24 Dec entry's "read by DF" is to be read this way.
+- **The published area's assessment** is committed as
+  `tests/fixtures/agent_assessment.json.gz` (177,794 bytes, written with mtime
+  0): exactly what `run_inference` returned, checked on 24 Dec against a fresh
+  run. Replay needs neither GSI nor the GeoPackage; reports are served from the
+  12 recordings, so a run makes no report call.
+- **The recording script** (`scripts/record_agent.py`), one command per split:
+  the model list first (it stops if `gemini-3.8-flash` or
+  `gemini-3.5-flash-lite` is missing), one report call on the proposed report
+  default, sent without `reasoning_effort`, then the tasks. Google's pricing
+  page, read on 24 Dec, gives per 1M tokens through 31 Dec 2026:
+  `gemini-3.8-flash` $0.75 in, $3.75 out; `gemini-3.5-flash-lite` $0.30 in,
+  $2.50 out; output prices include thinking tokens.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: the
+development run, then the review chat's read of the evaluation code, then the
+reported run. Next action: DF's development run.
+
 ## Open items
 
 None is to be done before the v1.0 tag. Each is listed with its step.
