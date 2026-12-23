@@ -996,66 +996,70 @@ Next action: `run_inference(bbox)` with the CLI and the API.
 **State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
 Next action: the CLI, then the API.
 
+## 21. 2026-12-23: the sweep before v1.0
+
+The review chat sorted the open items on 23 Dec: v1.0 waits only for the
+first group, and nothing under `app/` changes before the tag. Closed:
+
+- **The tile fetcher** (e54ee17): a huge bbox is refused before its tiles are
+  listed; only GSI's 404 and a near-empty 200 mean an empty tile, and every
+  other status raises and is not cached.
+- **The leakage test** (a32441a): the splits are checked by the GeoPackage
+  feature id, a unique key, and the pixel overlap is pinned as measured.
+- **The API's statuses** (fe041ad): the caller's faults (`BadInput`) are 422,
+  a failed fetch from GSI is 502, anything else is a plain 500 with the
+  detail in the server's log; a wrong footprints file stops the start.
+- **`sitelens report`** (e549209) writes `grade()`'s checks beside the answer
+  and exits 1 when one fails.
+- **fastapi in the dev group** (c7732f5): the suite runs without the api
+  extra.
+- **The User-Agent** (7695a13) names this project and its repository.
+- **The fixture attributions** (222921b) name the report cases and the
+  recordings.
+- **The old report copy** (26e96b8): the two strings in `src/translation/`
+  read "F1 = 0.94 on an independently surveyed validation subset; dataset
+  n = 140,208". Nothing else there changed. The demo is to be looked at once
+  after this push.
+- `pipeline/fetch_gsi_tiles.py` keeps its EPSG:4326 label linear in latitude:
+  no action, it is the legacy path kept for the reproduction.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
+Next action: the README lines for v1.0, then version 1.0.0.
+
 ## Open items
 
-Small items, to be fixed together before the v1.0 tag.
+None is to be done before the v1.0 tag. Each is listed with its step.
 
-- The demo's list names the PyTorch CPU index as an extra index, which gives
-  it 2022-era `requests` and `urllib3` (section 15). Next regeneration of
-  `app/requirements.txt` with `--python-version 3.14`.
-- `st.components.v1.html` at `app/streamlit_app.py:972` is to be removed by
-  Streamlit; the pin on 1.68.0 keeps it working.
-- Streamlit's file watcher failed with "inotify instance limit reached" after
-  the reboot of 21 Dec.
-- The User-Agent of `sitelens/tiles.py` still names the old project
-  ("SensingRisk-prototype/0.1"), copied from the legacy fetcher.
-- `pipeline/fetch_gsi_tiles.py` still writes its GeoTIFF in EPSG:4326 with a
-  transform linear in latitude; `sitelens.tiles` supersedes it.
-- The old report copy still writes "n=140,208, F1=0.94 against ground survey"
-  (`src/translation/bundle.py:168`, `src/translation/prompts.py:68`). Both
-  copies are to read "F1 = 0.94 on an independently surveyed validation
-  subset; dataset n = 140,208". `src/translation/` is retired when the app is
-  next changed on purpose.
-- The demo and the default model are to move off Gemini 2.5 Flash, which Google
-  now limits to accounts with past use.
-- The classifier limits in `sitelens/report.py` come from
+- Step 2: the number check counts the digits 0 to 5 as sent, because they
+  occur in the weights' sha256 and in "MobileNetV2". Before the next
+  recording run.
+- Step 2: a grader for the evidence basis (single-source only when `conf` is
+  single). Before the next recording run.
+- Step 2: the default model of `sitelens.llm` off Gemini 2.5 Flash, which
+  Google now limits to accounts with past use.
+- Step 2: the band where a sub-pixel move flips the label (published
+  probability 0.42 to 0.57) as the first measured definition of low confidence
+  for `escalate_to_human`.
+- Step 3, with the host decision: the demo's requirements list names the
+  PyTorch CPU index as an extra index, which gives it 2022-era `requests` and
+  `urllib3` (section 15); the next regeneration of `app/requirements.txt` is
+  with `--python-version 3.14`.
+- Step 3, with the host decision: `st.components.v1.html` at
+  `app/streamlit_app.py:972` is to be removed by Streamlit; the pin on 1.68.0
+  keeps it working.
+- Step 3, with the host decision: Streamlit's file watcher failed with
+  "inotify instance limit reached" after the reboot of 21 Dec.
+- Step 3: the demo off Gemini 2.5 Flash, and `src/translation/` retired when
+  the app is next changed on purpose.
+- Step 3, before the API is hosted: requests wait for the lock without a
+  bound, and each waiting request holds one of the server's 40 worker
+  threads, which `/health` also needs. Measured by the review chat: with 60
+  waiting, each holding the lock 0.5 s, `/health` took 11.6 s; with 10 it
+  answered at once. Answer 503 with Retry-After while an assessment runs, and
+  make `/health` async.
+- Step 4: the classifier limits in `sitelens/report.py` come from
   `analysis/error_analysis_20260901/OUTPUT.txt`; they belong in the weights'
-  version record, once it is written.
-- `tests/fixtures/ATTRIBUTION.md` does not name `report_cases.json` or the
-  recordings, which carry Vescovo and GSI data.
-- The number check counts the digits 0 to 5 as sent, because they occur in
-  the weights' sha256 and in "MobileNetV2".
-- A grader for the evidence basis (single-source only when `conf` is single),
-  to be added before the next full recording run.
-- The API maps built-in exception classes to statuses, and four cases come
-  out wrong (found by the review chat on 23 Dec): a footprints path that does
-  not exist gives `/health` "ok" and `/assess` 502 "fetching the imagery
-  failed", with the server's path in the message; a GeoPackage without layer
-  v2.5 gives the same 502; a `RuntimeError` from the model (CUDA out of
-  memory) gives 502 as a fetch failure; a tile of the wrong size from GSI
-  gives 422, as if the caller's bbox were at fault. The caller's faults are to
-  get their own class, a subclass of `ValueError` (malformed bbox, too many
-  tiles, bbox not covered): 422 for that class only, 502 for
-  `requests.RequestException` only, a plain 500 for everything else with the
-  detail in the server's log. The footprints are to be opened once in
-  `create_app`, so that a wrong path stops the start.
-- `sitelens report` writes the answer without its checks. It is to write
-  `grade()`'s result beside the answer and exit 1 when a check fails. The
-  agent's `write_report` will need the same pair.
-- Without `--extra api` the whole suite stops at collection (no fastapi).
-  Either fastapi goes in the dev group, or the extra is stated wherever the
-  test command is written.
-
-For Step 3, before the API is hosted:
-
-- Requests wait for the lock without a bound, and each waiting request holds
-  one of the server's 40 worker threads, which `/health` also needs. Measured
-  by the review chat: with 60 waiting, each holding the lock 0.5 s, `/health`
-  took 11.6 s; with 10 it answered at once. Answer 503 with Retry-After while
-  an assessment runs, and make `/health` async.
-
-For later steps, not before v1.0:
-
+  version record, written at the retrain.
 - Step 4: pad, distances and areas in metres in a metric CRS (EPSG:6675,
   JGD2011 / Japan Plane Rectangular CS VII), never measured in EPSG:3857, where
   lengths read 1.26 times too long at Wajima.
@@ -1067,6 +1071,3 @@ For later steps, not before v1.0:
 - Step 4: train with window jitter and report a stability figure next to F1.
   How far the outlines sit from the roofs in this imagery has not been
   measured.
-- Step 2: the band where a sub-pixel move flips the label (published
-  probability 0.42 to 0.57) as the first measured definition of low confidence
-  for `escalate_to_human`.
