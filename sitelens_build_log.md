@@ -947,7 +947,11 @@ Next action: `report(record, audience)`.
   `missed_outside_fire` lists "single-source reference label limitations",
   though the building's `conf` is multi. It is tabled in
   `tests/fixtures/report_misses.json`, and no grader was added for it after
-  reading the answers. `tests/test_report_recordings.py` ties each recording to
+  reading the answers. The review chat found a second fault on reading, in
+  two answers: the legal answers for `missed_outside_fire` and `false_alarm`
+  list "inferred" among the statement classes used, and neither contains an
+  inferred statement. It is tabled the same way. Reading found faults in two
+  of the 12 answers. `tests/test_report_recordings.py` ties each recording to
   the committed request and fails if a grader miss is missing from the table.
 - **Not shown by the run.** The response echoes neither temperature nor a count
   of thinking tokens, so that these settings took effect is not observed; the

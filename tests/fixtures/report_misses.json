@@ -7,6 +7,18 @@
    "field": "Limitations",
    "words": "Evidence confidence is multi; however, single-source reference label limitations apply as per dataset parameters.",
    "fault": "Unsupported: the building's conf is multi, and nothing in the input says single-source limitations apply. No check reads the evidence basis."
+  },
+  {
+   "file": "missed_outside_fire__legal.json",
+   "field": "Statement classes used",
+   "words": "Statement classes used: predicted, observed, inferred, attributed",
+   "fault": "Lists 'inferred', but the answer contains no inferred statement. Found by the review chat on 23 Dec. No check compares the classes listed with the statements made."
+  },
+  {
+   "file": "false_alarm__legal.json",
+   "field": "Statement classes used",
+   "words": "Statement classes used: predicted, observed, inferred, attributed",
+   "fault": "Lists 'inferred', but the answer contains no inferred statement. Found by the review chat on 23 Dec. No check compares the classes listed with the statements made."
   }
  ]
 }
