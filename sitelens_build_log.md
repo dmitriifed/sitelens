@@ -904,6 +904,59 @@ Next action: the georeferencing decision, then `build_records` and `report`.
 **State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
 Next action: `report(record, audience)`.
 
+## 19. 2026-12-22 to 23: `report`, the Gemini adapter, and 12 recorded answers
+
+- **`report`** (c2b9b6e) writes an audience report on one record through a plain
+  function, `complete(system, user, temperature, max_tokens) -> str`, and
+  imports no SDK. The values a report must get right are computed in code and
+  sent as text: the predicted condition with its probability, the J-PIC line,
+  the perils, the next action, the agreement with the reference label, and the
+  classifier's limits (destroyed-class recall 0.86 inside the fire zone, 0.19
+  outside it, held-out test n = 296, measured on the published crops). A
+  prediction is never a determination: a building predicted to have survived
+  is not cleared, and its next action is field verification. In the legal
+  prompt "predicted" is a statement class of its own. The Vescovo line in this
+  copy reads "F1 = 0.94 on an independently surveyed validation subset; dataset
+  n = 140,208". `src/translation/` is unchanged; the demo still uses it.
+- **`sitelens.llm`** (176131b) is the `complete` used for the recordings: one
+  OpenAI-compatible chat-completions call to Google's endpoint, made with
+  `requests`, with `reasoning_effort` "none" and the model `gemini-2.5-flash`.
+  No new dependency.
+- **The cases** (a708268): four buildings, each the first row of the held-out
+  test split that fits its cell of prediction x reference label, scored on the
+  v1.0 path; for each building and audience the exact text sent and the
+  settings; and `scripts/record_reports.py`, which sends them. `false_alarm`
+  (fid 63369) is the one test building whose label the v1.0 path flips:
+  0.5042 here, 0.4776 and survived in `predictions.csv`.
+- **The graders were changed before any answer was read** (1eeac39). The review
+  chat found that the graders of c2b9b6e misjudged answers a model could give:
+  a legal answer following its FORMAT failed an action check its FORMAT has no
+  line for, "is not cleared" failed the clearance check, and "Primary peril:
+  seismic" passed on a fire case because "fire" occurs in the limits text. Each
+  deciding value is now read in its own labelled field. No prompt or sent text
+  changed. The commit was made at 00:11:59 UTC on 23 Dec; no answer existed
+  then.
+- **The recording run**, made by DF in DF's own terminal on 23 Dec; the key never
+  entered this session. The script was started twice. The first start stopped
+  with "GEMINI_API_KEY is not set" before any call and wrote nothing. The second
+  recorded all 12 answers in one pass, at 18:20 UTC: every finish reason is
+  `stop`, 223 to 370 tokens out, model `gemini-2.5-flash`. No re-rolls.
+- **Results.** Every recording carries the committed prompt hash, text and
+  model. Every answer passes every check: no grader misses. Reading all 12
+  found one fault that no check covers: the legal answer for
+  `missed_outside_fire` lists "single-source reference label limitations",
+  though the building's `conf` is multi. It is tabled in
+  `tests/fixtures/report_misses.json`, and no grader was added for it after
+  reading the answers. `tests/test_report_recordings.py` ties each recording to
+  the committed request and fails if a grader miss is missing from the table.
+- **Not shown by the run.** The response echoes neither temperature nor a count
+  of thinking tokens, so that these settings took effect is not observed; the
+  short outputs fit thinking being off. With one run, the determinism of the
+  legal answers at temperature 0.0 is not tested.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
+Next action: `run_inference(bbox)` with the CLI and the API.
+
 ## Open items
 
 Small items, to be fixed together before the v1.0 tag.
@@ -922,6 +975,26 @@ Small items, to be fixed together before the v1.0 tag.
   ("SensingRisk-prototype/0.1"), copied from the legacy fetcher.
 - `pipeline/fetch_gsi_tiles.py` still writes its GeoTIFF in EPSG:4326 with a
   transform linear in latitude; `sitelens.tiles` supersedes it.
+- The old report copy still writes "n=140,208, F1=0.94 against ground survey"
+  (`src/translation/bundle.py:168`, `src/translation/prompts.py:68`). Both
+  copies are to read "F1 = 0.94 on an independently surveyed validation
+  subset; dataset n = 140,208". `src/translation/` is retired when the app is
+  next changed on purpose.
+- Before `run_inference`: a footprint with `damage_val` 9 (obstructed) or 99
+  (inconsistent footprint) is neither kept nor skipped by `extract_crops`; it
+  vanishes. It needs a row and a reason. Whether the 9s are scored with no
+  reference label is DF's decision then.
+- The demo and the default model are to move off Gemini 2.5 Flash, which Google
+  now limits to accounts with past use.
+- The classifier limits in `sitelens/report.py` come from
+  `analysis/error_analysis_20260901/OUTPUT.txt`; they belong in the weights'
+  version record, once it is written.
+- `tests/fixtures/ATTRIBUTION.md` does not name `report_cases.json` or the
+  recordings, which carry Vescovo and GSI data.
+- The number check counts the digits 0 to 5 as sent, because they occur in
+  the weights' sha256 and in "MobileNetV2".
+- A grader for the evidence basis (single-source only when `conf` is single),
+  to be added before the next full recording run.
 
 For later steps, not before v1.0:
 
