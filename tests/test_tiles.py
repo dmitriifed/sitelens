@@ -1,3 +1,4 @@
+import time as time_module
 from io import BytesIO
 
 import mercantile
@@ -30,15 +31,18 @@ class Response:
 class FakeSession:
     """Answers tile requests without the network; records every call."""
 
-    def __init__(self, empty=(), missing=(), fail=()):
+    def __init__(self, empty=(), missing=(), fail=(), unavailable=()):
         self.calls = []
         self.empty, self.missing, self.fail = set(empty), set(missing), set(fail)
+        self.unavailable = set(unavailable)
 
     def get(self, url, timeout, headers):
         self.calls.append((url, timeout, headers))
         z, x, y = (int(part) for part in url.removesuffix(".png").split("/")[-3:])
         if (x, y) in self.fail:
             raise requests.ConnectionError("simulated failure")
+        if (x, y) in self.unavailable:
+            return Response(503, b"service unavailable")
         if (x, y) in self.missing:
             return Response(404, b"not found")
         if (x, y) in self.empty:
@@ -124,6 +128,25 @@ def test_failed_request_raises_and_is_not_cached(tmp_path):
     assert not (tmp_path / PUBLISHED_LAYER / "18_230758_101671.png").exists()
 
 
+def test_a_server_error_raises_is_not_cached_and_is_asked_again(tmp_path):
+    with pytest.raises(requests.HTTPError, match="HTTP 503"):
+        fetch_tiles(PUBLISHED_BBOX, PUBLISHED_LAYER, session=FakeSession(unavailable={(230758, 101671)}),
+                    cache_dir=tmp_path)
+    assert not (tmp_path / PUBLISHED_LAYER / "18_230758_101671.png").exists()
+
+    healthy = FakeSession()
+    mosaic = fetch_tiles(PUBLISHED_BBOX, PUBLISHED_LAYER, session=healthy, cache_dir=tmp_path)
+    asked = {tuple(int(p) for p in url.removesuffix(".png").split("/")[-2:]) for url, _, _ in healthy.calls}
+    assert (230758, 101671) in asked and mosaic.empty == []
+
+
+@pytest.mark.parametrize("status", [204, 301, 403, 410, 500])
+def test_only_404_and_a_tiny_200_mean_empty(status, monkeypatch):
+    monkeypatch.setattr(FakeSession, "get", lambda self, url, timeout, headers: Response(status, b"x" * 1000))
+    with pytest.raises(requests.HTTPError, match=f"HTTP {status}"):
+        fetch_tiles(PUBLISHED_BBOX, PUBLISHED_LAYER, session=FakeSession())
+
+
 def test_all_tiles_empty_raises():
     session = FakeSession(missing={(x, y) for x in range(230755, 230762) for y in range(101669, 101675)})
     with pytest.raises(tiles_module.NotCovered, match="no tile"):
@@ -137,6 +160,15 @@ def test_request_above_the_tile_limit_is_refused_before_any_request():
     with pytest.raises(ValueError, match="limit"):
         fetch_tiles((136.0, 37.0, 137.0, 38.0), PUBLISHED_LAYER, session=session)
     assert session.calls == []
+
+
+def test_a_huge_bbox_is_refused_without_listing_its_tiles():
+    """30 degrees square is about 820 million tiles at zoom 18; listing them took minutes and gigabytes."""
+    session = FakeSession()
+    started = time_module.perf_counter()
+    with pytest.raises(ValueError, match="more than 1000 tiles"):
+        fetch_tiles((120.0, 20.0, 150.0, 50.0), PUBLISHED_LAYER, session=session)
+    assert time_module.perf_counter() - started < 2 and session.calls == []
 
 
 @pytest.mark.parametrize(
