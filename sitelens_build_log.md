@@ -1026,6 +1026,35 @@ first group, and nothing under `app/` changes before the tag. Closed:
 **State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
 Next action: the README lines for v1.0, then version 1.0.0.
 
+## 22. 2026-12-23: v1.0
+
+- **The README for v1.0** (c3b3296) says what exists: `run_inference` and
+  `sitelens assess` from a bbox or a GeoTIFF to one record per building,
+  `POST /assess` for a bbox, one report for one building on request. It also
+  gives both sets of numbers, the recorded answers with the faults found by
+  reading, and the commands with their extras, each run once as written.
+  Version 1.0.0 (4162560).
+- **CI** passed on 4162560 (run 51421874527): 214 passed, 2 skipped on Python
+  3.12 and 3.14, with the release weights checked by sha256. The two skips
+  need a GPU.
+- **The review chat's read of 4162560** found nothing to hold. It covered the
+  API's statuses, the README's commands, the two strings in
+  `src/translation/`, the whole tree for keys and private lines, and
+  `crop_fids.csv` against `labels.csv` and the report cases.
+- **The demo** after the push of `src/translation/`: DF looked, and it looks
+  fine.
+- **Tagged and released:** the annotated tag `v1.0` on 4162560, and the
+  release "SiteLens v1.0" on it, made by DF's yes on 23 Dec. The notes give
+  what exists, both sets of numbers and the limits, in the README's words. The
+  weights stay in the release `weights-v1`.
+
+**State at the end of the entry.** Tagged: v1.0 (4162560). Half-done: the
+README fixes the review chat listed for the first commit after the tag (none
+changes a claim). Next action, after those: Step 2, the agent. Its first
+action is the tool-calling loop's first tool, `assess_area` over
+`run_inference`, with the two Step 2 items on the report checks done before
+any new recording run.
+
 ## Open items
 
 None is to be done before the v1.0 tag. Each is listed with its step.
