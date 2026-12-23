@@ -1030,6 +1030,32 @@ Small items, to be fixed together before the v1.0 tag.
   the weights' sha256 and in "MobileNetV2".
 - A grader for the evidence basis (single-source only when `conf` is single),
   to be added before the next full recording run.
+- The API maps built-in exception classes to statuses, and four cases come
+  out wrong (found by the review chat on 23 Dec): a footprints path that does
+  not exist gives `/health` "ok" and `/assess` 502 "fetching the imagery
+  failed", with the server's path in the message; a GeoPackage without layer
+  v2.5 gives the same 502; a `RuntimeError` from the model (CUDA out of
+  memory) gives 502 as a fetch failure; a tile of the wrong size from GSI
+  gives 422, as if the caller's bbox were at fault. The caller's faults are to
+  get their own class, a subclass of `ValueError` (malformed bbox, too many
+  tiles, bbox not covered): 422 for that class only, 502 for
+  `requests.RequestException` only, a plain 500 for everything else with the
+  detail in the server's log. The footprints are to be opened once in
+  `create_app`, so that a wrong path stops the start.
+- `sitelens report` writes the answer without its checks. It is to write
+  `grade()`'s result beside the answer and exit 1 when a check fails. The
+  agent's `write_report` will need the same pair.
+- Without `--extra api` the whole suite stops at collection (no fastapi).
+  Either fastapi goes in the dev group, or the extra is stated wherever the
+  test command is written.
+
+For Step 3, before the API is hosted:
+
+- Requests wait for the lock without a bound, and each waiting request holds
+  one of the server's 40 worker threads, which `/health` also needs. Measured
+  by the review chat: with 60 waiting, each holding the lock 0.5 s, `/health`
+  took 11.6 s; with 10 it answered at once. Answer 503 with Retry-After while
+  an assessment runs, and make `/health` async.
 
 For later steps, not before v1.0:
 
