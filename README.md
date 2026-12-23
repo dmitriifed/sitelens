@@ -18,7 +18,9 @@
 > fire it triggered destroyed buildings by different mechanisms (311 fire, 131
 > seismic). The image-only classifier reaches F1 0.79 on the destroyed class
 > on a held-out test split with no shared building IDs, reported separately
-> from the dataset's label-validation F1 of 0.94. A rule that marks every
+> from the dataset's label-validation F1 of 0.94. Through the v1.0 inference
+> path the same weights reach 0.78, because that path cuts the crops on the
+> GSI tile grid (see Evaluation). A rule that marks every
 > building in the fire zone as destroyed scores 0.86 on the same split (see
 > Error analysis).
 
@@ -33,9 +35,13 @@ Given a bounding box over a damaged area, SiteLens:
 3. Generates a structured inspection report describing damage at building and zone level.
 4. Presents the result via an interactive demo.
 
-As of v0.9.1 these stages exist as separate pieces of code. Nothing chains
-them, and the demo shows precomputed predictions. There is no single entry
-point from bounding box to report yet.
+As of v1.0 the `sitelens` package chains the first two. `run_inference`
+and the command `sitelens assess` go from a bounding box or a georeferenced
+GeoTIFF to one record per building; the API's `POST /assess` does the same
+for a bounding box. The third is not chained: `sitelens report` writes one
+audience report for one building, on request. Every scored building has a reference label in the
+dataset, which the model does not read. The demo still shows precomputed
+predictions.
 
 The demonstration target is the Wajima Asaichi morning market district. On 1 January 2024, the Noto Peninsula earthquake triggered a fire in this district that destroyed approximately 200 stalls across 48,000 m². The dataset distinguishes 311 fire-damage and 131 seismic-damage buildings among 442 destroyed structures, a strong test case for multi-cause attribution.
 
@@ -101,7 +107,11 @@ seismic-damaged buildings into a multi-cause attribution case.
 - **Report generation** - peril attribution computed deterministically in the
   pipeline, not by the LLM. Gemini 2.5 Flash translates a single canonical
   record into insurance, structural-engineering, and legal registers, and also
-  produces the cross-assessment summary.
+  produces the cross-assessment summary. In `sitelens.report` the condition is
+  the model's prediction, never a determination: a building predicted to have
+  survived is not cleared. Twelve answers recorded from Gemini 2.5 Flash (four
+  buildings, three audiences) pass the automated checks; reading them found
+  faults in two (`tests/fixtures/report_misses.json`).
 
 ### Evaluation
 
@@ -121,6 +131,14 @@ matters for triage.
 | **macro** | **0.919** | **0.837** | **0.870** |
 
 ROC-AUC 0.918.
+
+These are the figures of the published crops. Through the v1.0 inference path
+(`run_inference`), the same weights give destroyed-class F1 0.783 and ROC-AUC
+0.912 on the same split: that path cuts the crops on the GSI tile grid in Web
+Mercator, its true georeferencing, which moves each crop window by under 0.02
+px. 12 of the 1,967 labels differ from the published predictions, all with a
+published probability between 0.42 and 0.57, and the test split has 5 false
+positives against 4. `scripts/reproduce_v1_numbers.py` reproduces both sets.
 
 The two F1 figures measure different things. The SiteLens model is image-only:
 F1 = 0.789 on the destroyed class (0.870 macro), evaluated against a held-out
@@ -200,9 +218,30 @@ sitelens/
 └── .github/                    (test workflow: pytest on CPU, Python 3.12 and 3.14; keep-awake job for the demo, its wake script and that script's test)
 ```
 
-Not built yet: a single entry point from bounding box to report. The model
-weights are not committed; they are published as the GitHub Release
-`weights-v1`.
+## Running it
+
+The model weights are not committed; they are published as the GitHub Release
+`weights-v1`. The footprints are the Vescovo et al. GeoPackage (Zenodo, link
+above). An assessment fetches the GSI tiles that cover the bounding box.
+
+```
+uv sync --locked --extra cpu        # or --extra cu132 for an NVIDIA GPU
+curl -fsSLO https://github.com/dmitriifed/sitelens/releases/download/weights-v1/mobilenetv2_noto.pt
+echo "a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba  mobilenetv2_noto.pt" | sha256sum -c -
+export SITELENS_FOOTPRINTS=path/to/the.gpkg SITELENS_WEIGHTS=mobilenetv2_noto.pt
+
+# every building in the bounding box, one JSON record each
+uv run --locked --extra cpu sitelens assess --bbox 136.895 37.394 136.903 37.399 --out result.json
+# one report for one building: one Gemini call, needs GEMINI_API_KEY
+uv run --locked --extra cpu sitelens report result.json --fid 74869 --audience legal
+# the API: GET /health, POST /assess {"bbox": [...]}
+uv run --locked --extra cpu --extra api uvicorn --factory sitelens.api:app_from_env
+# the tests, against the installed package
+UV_NO_EDITABLE=1 uv run --locked --extra cpu --group dev pytest
+# the v1.0-path numbers through run_inference (with --geotiff and --adjusted, a
+# legacy EPSG:4326 mosaic gives the published set)
+uv run --locked --extra cpu python scripts/reproduce_v1_numbers.py --gpkg "$SITELENS_FOOTPRINTS" --weights "$SITELENS_WEIGHTS"
+```
 
 ## Context
 
