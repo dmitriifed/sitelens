@@ -713,7 +713,7 @@ with notes_col:
         st.caption(
             "Layered retrieval-and-assessment pipeline for building damage inspection. "
             "Vescovo et al. 2025 Noto Peninsula dataset · sentence-transformers · "
-            "Pinecone · Gemini 2.5 Flash."
+            "Pinecone · Gemini 3.5 Flash-Lite (requested as gemini-2.5-flash, which Google routes to it)."
         )
         st.caption(
             "Pick a scenario or describe a building, set how many to return, "
@@ -845,7 +845,7 @@ with notes_col:
 
                 st.markdown("**5 — Senior coordinator summary**")
                 st.caption(
-                    "Abstractive synthesis · Gemini 2.5 Flash · "
+                    "Abstractive synthesis · Gemini 3.5 Flash-Lite (requested as gemini-2.5-flash) · "
                     "may rephrase but does not invent facts not present in input"
                 )
                 with st.spinner("Synthesising summary..."):
@@ -867,7 +867,8 @@ with notes_col:
                         "Not specific to t5-small — BART or Pegasus would fail similarly *at this layer*. "
                         "Layer 3 stays rule-based: deterministic, grounded, audit-ready.\n\n"
                         "**Above the narrative layer (Layer 5) — implemented.** "
-                        "Gemini 2.5 Flash synthesises the inspector's free-form input + the "
+                        "Gemini 3.5 Flash-Lite (requested as gemini-2.5-flash, which Google routes to it) "
+                        "synthesises the inspector's free-form input + the "
                         "rule-based narrative + the retrieved record texts into a single coordinator "
                         "summary. The input is no longer all-templated — the inspector's own words give "
                         "the model real material to compress. This is the right architectural placement "
