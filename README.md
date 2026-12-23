@@ -199,7 +199,8 @@ sitelens/
 ├── README.md                   (this file)
 ├── LICENSE
 ├── pyproject.toml, uv.lock     (the sitelens package and its locked dependencies; torch by extra: cpu or cu132)
-├── sitelens/                   (the package; Step 1 moves the pipeline into it as functions)
+├── sitelens/                   (the package: tiles, footprints, crops, classify, records, report, inference, CLI, API)
+├── scripts/                    (reproduction of the v1.0 numbers, report cases and their recording, crop feature ids)
 ├── sitelens_build_log.md       (project decisions log)
 ├── SiteLens_competency_mapping.md  (bootcamp curriculum mapping, June 2026)
 ├── app/                        (Streamlit demo and its pinned dependency list; classifier predictions are precomputed, not run live)
@@ -226,20 +227,24 @@ above). An assessment fetches the GSI tiles that cover the bounding box.
 
 ```
 uv sync --locked --extra cpu        # or --extra cu132 for an NVIDIA GPU
-curl -fsSLO https://github.com/dmitriifed/sitelens/releases/download/weights-v1/mobilenetv2_noto.pt
-echo "a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba  mobilenetv2_noto.pt" | sha256sum -c -
-export SITELENS_FOOTPRINTS=path/to/the.gpkg SITELENS_WEIGHTS=mobilenetv2_noto.pt
+curl -fsSL -o model/weights/mobilenetv2_noto.pt \
+  https://github.com/dmitriifed/sitelens/releases/download/weights-v1/mobilenetv2_noto.pt
+echo "a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba  model/weights/mobilenetv2_noto.pt" | sha256sum -c -
+export SITELENS_FOOTPRINTS=path/to/the.gpkg SITELENS_WEIGHTS=model/weights/mobilenetv2_noto.pt
 
 # every building in the bounding box, one JSON record each
 uv run --locked --extra cpu sitelens assess --bbox 136.895 37.394 136.903 37.399 --out result.json
-# one report for one building: one Gemini call, needs GEMINI_API_KEY
+# one report for one building: one Gemini call, needs GEMINI_API_KEY. It uses
+# gemini-2.5-flash and raises ModelNotFound for a key that Google does not
+# serve that model to; moving off 2.5 Flash is a Step 2 item.
 uv run --locked --extra cpu sitelens report result.json --fid 74869 --audience legal
 # the API: GET /health, POST /assess {"bbox": [...]}
 uv run --locked --extra cpu --extra api uvicorn --factory sitelens.api:app_from_env
 # the tests, against the installed package
 UV_NO_EDITABLE=1 uv run --locked --extra cpu --group dev pytest
-# the v1.0-path numbers through run_inference (with --geotiff and --adjusted, a
-# legacy EPSG:4326 mosaic gives the published set)
+# the v1.0-path numbers through run_inference. With --geotiff and --adjusted, the
+# legacy EPSG:4326 mosaic that pipeline/fetch_gsi_tiles.py writes gives the
+# published set.
 uv run --locked --extra cpu python scripts/reproduce_v1_numbers.py --gpkg "$SITELENS_FOOTPRINTS" --weights "$SITELENS_WEIGHTS"
 ```
 
