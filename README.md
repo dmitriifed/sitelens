@@ -52,7 +52,7 @@ The demonstration target is the Wajima Asaichi morning market district. On 1 Jan
 - [x] Layer-1: Per-building crop extractor (`pipeline/extract_crops.py`), 1,967 crops with provenance
 - [x] Layer-1: MobileNetV2 damage classifier (`model/train.py`)
 - [x] Layer-1: Held-out evaluation (`model/evaluate.py`), destroyed F1 0.79, macro F1 0.87, ROC-AUC 0.92
-- [x] Layer-2: Audience-specific inspection report generator (Gemini 2.5 Flash)
+- [x] Layer-2: Audience-specific inspection report generator (requests name gemini-2.5-flash, which Google has routed to gemini-3.5-flash-lite since 1 Dec 2026)
 - [x] Layer-3: Interactive demo, live on Streamlit Community Cloud
 
 ## Architecture
@@ -66,7 +66,7 @@ flowchart TD
     D --> F[Rule-based narrative]:::det
     E --> G[Audit record\ntimestamped, attributable]:::det
     F --> G
-    G --> H[Audience translation\nGemini 2.5 Flash]:::model
+    G --> H[Audience translation\ngemini-2.5-flash requested,\nrouted to gemini-3.5-flash-lite]:::model
     H --> I[Insurance]:::out
     H --> J[Structural engineer]:::out
     H --> K[Legal counsel]:::out
@@ -105,13 +105,17 @@ seismic-damaged buildings into a multi-cause attribution case.
 - **Precedent retrieval** - `sentence-transformers/all-MiniLM-L6-v2` over a
   Pinecone vector index.
 - **Report generation** - peril attribution computed deterministically in the
-  pipeline, not by the LLM. Gemini 2.5 Flash translates a single canonical
+  pipeline, not by the LLM. A Gemini model translates a single canonical
   record into insurance, structural-engineering, and legal registers, and also
-  produces the cross-assessment summary. In `sitelens.report` the condition is
-  the model's prediction, never a determination: a building predicted to have
-  survived is not cleared. Twelve answers recorded from Gemini 2.5 Flash (four
-  buildings, three audiences) pass the automated checks; reading them found
-  faults in two (`tests/fixtures/report_misses.json`).
+  produces the cross-assessment summary. The demo and `sitelens report` request
+  gemini-2.5-flash; since 1 Dec 2026 Google routes those requests to
+  gemini-3.5-flash-lite, and each response still names gemini-2.5-flash. In
+  `sitelens.report` the condition is the model's prediction, never a
+  determination: a building predicted to have survived is not cleared. Twelve
+  recorded answers (four buildings, three audiences; requested as
+  gemini-2.5-flash on 23 Dec 2026, and so answered by gemini-3.5-flash-lite)
+  pass the automated checks; reading them found faults in two
+  (`tests/fixtures/report_misses.json`).
 
 ### Evaluation
 
@@ -205,7 +209,7 @@ sitelens/
 ├── SiteLens_competency_mapping.md  (bootcamp curriculum mapping, June 2026)
 ├── app/                        (Streamlit demo and its pinned dependency list; classifier predictions are precomputed, not run live)
 ├── src/
-│   ├── translation/            (report layer: facts computed in code, Gemini 2.5 Flash for wording)
+│   ├── translation/            (report layer: facts computed in code, a Gemini model for wording)
 │   ├── retrieval/              (Pinecone client)
 │   ├── embedding/              (MiniLM sentence embeddings)
 │   └── data/                   (GeoPackage loading, record-to-text)
@@ -234,9 +238,9 @@ export SITELENS_FOOTPRINTS=path/to/the.gpkg SITELENS_WEIGHTS=model/weights/mobil
 
 # every building in the bounding box, one JSON record each
 uv run --locked --extra cpu sitelens assess --bbox 136.895 37.394 136.903 37.399 --out result.json
-# one report for one building: one Gemini call, needs GEMINI_API_KEY. It uses
-# gemini-2.5-flash and raises ModelNotFound for a key that Google does not
-# serve that model to; moving off 2.5 Flash is a Step 2 item.
+# one report for one building: one Gemini call, needs GEMINI_API_KEY. It
+# requests gemini-2.5-flash, which Google has routed to gemini-3.5-flash-lite
+# since 1 Dec 2026; naming that model directly is a Step 2 item.
 uv run --locked --extra cpu sitelens report result.json --fid 74869 --audience legal
 # the API: GET /health, POST /assess {"bbox": [...]}
 uv run --locked --extra cpu --extra api uvicorn --factory sitelens.api:app_from_env

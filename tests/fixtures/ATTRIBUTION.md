@@ -15,7 +15,8 @@
   from them. Each record carries Vescovo et al. attributes (`s_fid`, damage
   label, municipality, hazard flags, MMI, `conf`) and a prediction from GSI
   imagery; derived from both sources above (CC-BY 4.0).
-- `reports/*.json`: the 12 answers of gemini-2.5-flash to those requests,
-  recorded on 23 December 2026, with the requests themselves; they repeat
-  the attributes above.
+- `reports/*.json`: the 12 answers to those requests, recorded on 23 December
+  2026, with the requests themselves; they repeat the attributes above. The
+  requests named gemini-2.5-flash; since 1 December 2026 Google routes those
+  to gemini-3.5-flash-lite; each response still names gemini-2.5-flash.
 - `report_misses.json`: the faults found in those answers.

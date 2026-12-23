@@ -921,7 +921,8 @@ Next action: `report(record, audience)`.
 - **`sitelens.llm`** (176131b) is the `complete` used for the recordings: one
   OpenAI-compatible chat-completions call to Google's endpoint, made with
   `requests`, with `reasoning_effort` "none" and the model `gemini-2.5-flash`.
-  No new dependency.
+  No new dependency. (Section 23: since 1 Dec 2026 Google routes requests for
+  `gemini-2.5-flash` to `gemini-3.5-flash-lite`.)
 - **The cases** (a708268): four buildings, each the first row of the held-out
   test split that fits its cell of prediction x reference label, scored on the
   v1.0 path; for each building and audience the exact text sent and the
@@ -941,6 +942,9 @@ Next action: `report(record, audience)`.
   with "GEMINI_API_KEY is not set" before any call and wrote nothing. The second
   recorded all 12 answers in one pass, at 18:20 UTC: every finish reason is
   `stop`, 223 to 370 tokens out, model `gemini-2.5-flash`. No re-rolls.
+  (Section 23: the answers came from `gemini-3.5-flash-lite`, to which Google
+  has routed these requests since 1 Dec 2026; the responses still name
+  `gemini-2.5-flash`.)
 - **Results.** Every recording carries the committed prompt hash, text and
   model. Every answer passes every check: no grader misses. Reading all 12
   found one fault that no check covers: the legal answer for
@@ -1055,6 +1059,47 @@ action is the tool-calling loop's first tool, `assess_area` over
 `run_inference`, with the two Step 2 items on the report checks done before
 any new recording run.
 
+## 23. 2026-12-24: which model answered the 12 recordings
+
+- **What was wrong.** The README and the v1.0 release notes said the 12
+  recorded answers came "from Gemini 2.5 Flash". They did not. The requests
+  named `gemini-2.5-flash`; since 1 Dec 2026 Google routes those to
+  `gemini-3.5-flash-lite`; each response still names `gemini-2.5-flash`. The
+  recordings were made on 23 Dec, so all 12 came from `gemini-3.5-flash-lite`.
+  The same holds for the demo's reports since 1 Dec: it requests
+  `gemini-2.5-flash` at `app/streamlit_app.py:342`. The open item "Google now
+  limits [2.5 Flash] to accounts with past use", and the README's note that
+  `sitelens report` raises ModelNotFound for such a key, rested on an older
+  page and were out of date.
+- **Google's words.** The Gemini API release notes, read on 24 Dec 2026 at
+  https://aistudio.google.com/docs/changelog, under "December 1, 2026":
+  "Effective December 1, 2026, API requests to `gemini-2.5-flash`
+  automatically route to `gemini-3.5-flash-lite` at Gemini 3.5 Flash-Lite
+  rates." The entry of November 2, 2026 announced it. The note "we are
+  limiting access to the 2.5 models to users who have actively used them in
+  the past" is from September 18, 2026 and names no model.
+- **How it was found.** On 23 Dec, in reading Google's pages before choosing
+  the agent's model, this session found the models page saying requests to
+  `gemini-2.5-flash` route to `gemini-3.5-flash-lite`. The review chat then
+  found the release-notes entry and noted that each of the 12 answers carries
+  `extra_content.google.thought_signature` (all 12 do, 224 characters each).
+  Google's thought-signatures and thinking pages, read on 24 Dec, do not say
+  whether a 2.5 model attaches one to an answer without a function call, so
+  the routing rests on the release notes.
+- **Corrected** in the README (the sentence on the 12 answers, the note beside
+  `sitelens report`, and the lines naming the demo's report model),
+  `tests/fixtures/ATTRIBUTION.md`, the "about" of `report_misses.json`, the two
+  open items on the model, and with pointers in section 19. Earlier sections
+  stay as written. The v1.0 release notes and the demo's three on-screen
+  strings wait for DF's yes.
+- The recordings themselves are unchanged and remain true as records: they
+  hold the request as sent and the response as received.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: the
+release notes and the demo's strings, on DF's yes; the native call that
+shows the served model version, run by DF. Next action: the two report-check
+items, then Step 2.
+
 ## Open items
 
 None is to be done before the v1.0 tag. Each is listed with its step.
@@ -1064,8 +1109,10 @@ None is to be done before the v1.0 tag. Each is listed with its step.
   recording run.
 - Step 2: a grader for the evidence basis (single-source only when `conf` is
   single). Before the next recording run.
-- Step 2: the default model of `sitelens.llm` off Gemini 2.5 Flash, which
-  Google now limits to accounts with past use.
+- Step 2: the default model of `sitelens.llm` from `gemini-2.5-flash`, which
+  Google has routed to `gemini-3.5-flash-lite` since 1 Dec 2026 (section 23),
+  to a model named as it is served; `reasoning_effort` as a parameter, since
+  "none" is documented for 2.5 models only.
 - Step 2: the band where a sub-pixel move flips the label (published
   probability 0.42 to 0.57) as the first measured definition of low confidence
   for `escalate_to_human`.
@@ -1078,8 +1125,9 @@ None is to be done before the v1.0 tag. Each is listed with its step.
   keeps it working.
 - Step 3, with the host decision: Streamlit's file watcher failed with
   "inotify instance limit reached" after the reboot of 21 Dec.
-- Step 3: the demo off Gemini 2.5 Flash, and `src/translation/` retired when
-  the app is next changed on purpose.
+- Step 3: the demo's model string (`gemini-2.5-flash`, routed by Google to
+  `gemini-3.5-flash-lite` since 1 Dec 2026), and `src/translation/` retired
+  when the app is next changed on purpose.
 - Step 3, before the API is hosted: requests wait for the lock without a
   bound, and each waiting request holds one of the server's 40 worker
   threads, which `/health` also needs. Measured by the review chat: with 60
