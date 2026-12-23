@@ -1100,15 +1100,37 @@ release notes and the demo's strings, on DF's yes; the native call that
 shows the served model version, run by DF. Next action: the two report-check
 items, then Step 2.
 
+## 24. 2026-12-24: the two report checks before any new recording
+
+- **The number check** counted every digit run in the sent text as a number
+  the input states, so digits inside the weights' sha256, "MobileNetV2" and
+  the layer name made 0 to 5 (and others) count as sent. It now counts only
+  numbers standing on their own. On the 12 recordings it finds nothing new.
+- **The evidence-basis check** (`evidence_basis`, every audience): an answer
+  names a single-source reference label exactly when the record's `conf` is
+  "single"; a negated mention is no claim. On the 12 recordings it fails one:
+  the legal answer for `missed_outside_fire`, on the fault reading had found
+  on 23 Dec. That entry moves from "found by reading" to "graded" in
+  `report_misses.json`, which says the check was added after the run. Nothing
+  is re-recorded. The README's sentence on the recordings says so.
+- **DF's Step 2 decisions** (24 Dec, by pasting the review chat's
+  recommendations): precedents local, from the assessment in memory, with
+  reference label and distance only; every model turn recorded and replayed
+  as the reports are, with the assistant message sent back as received; 5
+  development and 20 reported tasks, fixed before any run and read by DF; the
+  escalation rule in `assess_area`; `gemini-3.8-flash` for the agent's run
+  after DF's listing call; the report default to `gemini-3.5-flash-lite` after
+  one `sitelens report` call by DF with it; a sixth tool, `list_buildings`,
+  whose arguments are a closed set.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: DF's two
+terminal lines (the model list and the served model version). Next action:
+`chat_with_tools`, then the tools.
+
 ## Open items
 
 None is to be done before the v1.0 tag. Each is listed with its step.
 
-- Step 2: the number check counts the digits 0 to 5 as sent, because they
-  occur in the weights' sha256 and in "MobileNetV2". Before the next
-  recording run.
-- Step 2: a grader for the evidence basis (single-source only when `conf` is
-  single). Before the next recording run.
 - Step 2: the default model of `sitelens.llm` from `gemini-2.5-flash`, which
   Google has routed to `gemini-3.5-flash-lite` since 1 Dec 2026 (section 23),
   to a model named as it is served; `reasoning_effort` as a parameter, since

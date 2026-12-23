@@ -114,8 +114,9 @@ seismic-damaged buildings into a multi-cause attribution case.
   determination: a building predicted to have survived is not cleared. Twelve
   recorded answers (four buildings, three audiences; requested as
   gemini-2.5-flash on 23 Dec 2026, and so answered by gemini-3.5-flash-lite)
-  pass the automated checks; reading them found faults in two
-  (`tests/fixtures/report_misses.json`).
+  pass the automated checks fixed before the run. A check added afterwards,
+  on the evidence basis, fails one of them, on a fault reading had found
+  first. Reading found faults in two (`tests/fixtures/report_misses.json`).
 
 ### Evaluation
 
