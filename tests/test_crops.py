@@ -72,13 +72,22 @@ def test_fixture_tile_gives_the_published_crops(tile_mosaic, footprints):
         assert np.abs(image.astype(int) - published).mean() < 2
 
 
-def test_only_labels_0_and_1_are_cut(tile_mosaic, footprints):
+def test_only_labels_0_and_1_are_cut_and_no_footprint_vanishes(tile_mosaic, footprints):
     footprints.loc[9907, "damage_val"] = 99
     footprints.loc[15179, "damage_val"] = 9
+    footprints.loc[29428, "geometry"] = None
     images, kept, skipped = extract_crops(tile_mosaic, footprints)
 
-    assert list(kept.index) == [29428]
-    assert 9907 not in skipped.index and 15179 not in skipped.index
+    assert list(kept.index) == [] and images.shape == (0, 64, 64, 3)
+    assert sorted(skipped.index) == sorted(footprints.index)
+    assert skipped.loc[[15179, 9907, 29428], "reason"].tolist() == ["obstructed", "inconsistent_footprint", "no_geometry"]
+    assert list(skipped.index) == list(footprints.index)  # read order
+
+
+def test_an_unexpected_damage_value_raises(tile_mosaic, footprints):
+    footprints.loc[9907, "damage_val"] = 2
+    with pytest.raises(ValueError, match="unexpected damage values"):
+        extract_crops(tile_mosaic, footprints)
 
 
 def test_flat_image_is_skipped_as_low_variance(tile_mosaic, footprints):

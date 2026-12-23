@@ -14,6 +14,10 @@ CONTEXT_PAD = 0.25  # background around the footprint, as a fraction of its larg
 MAX_EMPTY_FRACTION = 0.20  # more empty (black) pixels than this: skipped as edge_fill
 MIN_STD = 10  # less variation than this: skipped as low_variance
 LABELS = {0: "survived", 1: "destroyed"}
+# Damage values that are not scored. 9: the dataset's assessors could not read
+# the building through an obstructed view. 99: the footprint is inconsistent
+# with the imagery, so its crop could be cut in the wrong place.
+UNSCORED = {9: "obstructed", 99: "inconsistent_footprint"}
 FOOTPRINT_CRS = "EPSG:4326"
 
 
@@ -43,14 +47,21 @@ def extract_crops(raster, footprints: gpd.GeoDataFrame) -> tuple[np.ndarray, pd.
     raster) and resized bilinearly to 64 x 64 in the read. A crop with over 20%
     black pixels or a standard deviation under 10 is skipped.
 
+    Every footprint ends up in `kept` or in `skipped`, none is dropped. Skip
+    reasons: edge_fill and low_variance for a crop that fails a filter;
+    obstructed (damage value 9) and inconsistent_footprint (99), which are not
+    cut or scored; no_geometry. Any other damage value raises.
+
     Returns (images, kept, skipped): images is N x 64 x 64 x 3 uint8 in the
     order of `kept`; both tables are indexed by fid, in read order, and `kept`
     carries the published file name bldg_<read_index>.png.
     """
     if footprints.crs != FOOTPRINT_CRS:
         raise ValueError(f"expected footprints in {FOOTPRINT_CRS}, got {footprints.crs}")
+    unknown = set(footprints["damage_val"]) - set(LABELS) - set(UNSCORED)
+    if unknown:
+        raise ValueError(f"unexpected damage values: {sorted(unknown, key=str)}")
     height, width, bands = raster.image.shape
-    labelled = footprints[footprints["damage_val"].isin(LABELS)]
 
     images, kept, skipped = [], [], []
     with MemoryFile() as memory:
@@ -59,8 +70,12 @@ def extract_crops(raster, footprints: gpd.GeoDataFrame) -> tuple[np.ndarray, pd.
             crs=raster.crs, transform=raster.transform,
         ) as dataset:
             dataset.write(np.moveaxis(raster.image, -1, 0))
-            for fid, row in labelled.iterrows():
-                if row.geometry is None or row.geometry.is_empty:
+            for fid, row in footprints.iterrows():
+                damage = int(row["damage_val"])
+                if damage in UNSCORED or row.geometry is None or row.geometry.is_empty:
+                    reason = UNSCORED.get(damage, "no_geometry")
+                    skipped.append({"fid": fid, "read_index": int(row["read_index"]), "s_fid": row["s_fid"],
+                                    "damage_val": damage, "reason": reason})
                     continue
                 window = crop_window(row.geometry.bounds, raster.transform, raster.crs)
                 bands_first = dataset.read(
