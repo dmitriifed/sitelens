@@ -8,7 +8,8 @@ as {"error": ...}, so that the model can read it and correct itself; a fault
 of the server raises.
 
 Two rules hold in code, whatever the model asks:
-- assess_area escalates every building that meets an escalation rule; the
+- assess_area escalates every building that meets an escalation rule, and
+  write_report escalates a building whose report fails its own checks; the
   model may add buildings to the list and has no way to remove one.
 - precedents carry the dataset's reference label and the distance only, never
   the model's label: most published buildings were training crops, so the
@@ -240,8 +241,11 @@ class Toolbox:
         out = report(self.records[fid], audience, self.complete)
         checks = grade(self.records[fid], audience, out["user"], out["answer"])
         self.reports.append(out | {"fid": fid, "checks": checks})
-        return {"fid": fid, "audience": audience, "answer": out["answer"],
-                "failed_checks": [name for name, passed in checks.items() if not passed]}
+        failed = [name for name, passed in checks.items() if not passed]
+        if failed:  # a report that fails its own checks needs a human
+            self.escalations.setdefault(fid, []).append(f"its {audience} report failed: {', '.join(failed)}")
+        return {"fid": fid, "audience": audience, "answer": out["answer"], "failed_checks": failed,
+                "escalated": fid in self.escalations}
 
     def escalate_to_human(self, fids: list[int], reason: str) -> dict:
         if self.assessment is None:

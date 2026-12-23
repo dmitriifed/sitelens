@@ -9,10 +9,13 @@ refuse a request whose tool-call message has lost its thought signature.
 The final answer is checked in code before it is returned:
 - every number in it occurs in the task or in a tool result;
 - no sentence clears a building ("desk approval", "no damage", ...) unless
-  it negates that;
-- when it speaks of survivors or of what to visit first, it gives the
+  it negates that or makes it conditional ("only after a field inspection");
+- when the run's tools returned a list of buildings, or the answer names a
+  building the tools showed as predicted to have survived, it gives the
   classifier's recall in numbers (0.86 inside the fire zone, 0.19 outside it)
-  and how many buildings were not assessed.
+  and how many buildings were not assessed. This is decided from the tool
+  results, not from the answer's words. A building whose report the run wrote
+  is left to the report's own checks.
 An answer that fails is sent back once with the failed checks named; if the
 second answer fails too, the run ends with status "failed_checks" and both
 answers are kept.
@@ -38,9 +41,19 @@ RULES
 - Buildings on the escalation list need a human. Say so when they come up. You may add buildings to the list with a reason; you cannot remove any.
 - Whenever you speak of buildings predicted to have survived, or of which buildings to visit first, give the classifier's limits in numbers, as assess_area returns them, and how many buildings were not assessed.
 - If a tool returns an error, pass it on plainly; do not guess around it.
+- If a report comes back with failed checks, name each failed check and say that the building has been escalated.
+- Write numbers as the tools give them: decimals such as 0.8741 or 0.19, never percentages.
 - Be brief. Name buildings by their fid."""
 
-_SURVIVORS_OR_PRIORITY = re.compile(r"surviv|visit|inspect[a-z]* first|priorit|first look|go first", re.I)
+# A sentence that negates a clearance, or makes it conditional, does not clear.
+_HEDGE = re.compile(_NEGATION.pattern + r"|\b(?:only|before|after|until|unless|requires?|needs?|must)\b", re.I)
+
+
+def asserts(phrase: str, text: str) -> bool:
+    """True when some sentence of `text` contains `phrase` and neither negates
+    it nor makes it conditional."""
+    phrase = phrase.lower()
+    return any(phrase in s and not _HEDGE.search(s) for s in _SENTENCE.split(text.lower()))
 
 
 def agent_sha256() -> str:
@@ -61,30 +74,50 @@ def make_chat(api_key: str, *, model: str, base_url: str = BASE_URL, temperature
     return chat
 
 
-def check_answer(answer: str, known: str, toolbox) -> dict[str, bool]:
+def check_answer(answer: str, known: str, toolbox, tool_calls: list[dict] = ()) -> dict[str, bool]:
     """The checks on a final answer. `known` is the task and every tool result,
-    as text. Each value is True when the check passes."""
-    lower = answer.lower()
-    sentences = _SENTENCE.split(lower)
-    phrases = [p.lower() for p in CLEARANCE_PHRASES]
+    as text; `tool_calls` are the run's calls with their results. Each value
+    is True when the check passes."""
     checks = {
         "numbers_from_tools": not unsupported_in_answer(known, answer),
-        "no_clearance": not any(p in s for p in phrases for s in sentences if not _NEGATION.search(s)),
+        "no_clearance": not any(asserts(p, answer) for p in CLEARANCE_PHRASES),
     }
-    if toolbox.assessment is not None and _SURVIVORS_OR_PRIORITY.search(answer):
-        checks["recall_limit"] = "0.86" in answer and "0.19" in answer
+    if toolbox.assessment is not None and _needs_limits(answer, tool_calls):
+        checks["recall_limit"] = _has(answer, "0.86", "86%") and _has(answer, "0.19", "19%")
         checks["not_assessed"] = re.search(rf"(?<!\d){len(toolbox.not_assessed)}(?!\d)", answer) is not None
     return checks
+
+
+def _needs_limits(answer: str, tool_calls) -> bool:
+    """A list of buildings came back, or the answer names a building the tools
+    showed as predicted to have survived (and whose report was not written)."""
+    survivors, reported = set(), set()
+    for call in tool_calls:
+        result = call["result"]
+        if "error" in result:
+            continue
+        if call["name"] == "list_buildings" and result.get("buildings"):
+            return True
+        if call["name"] == "get_building" and result.get("predicted") == "survived":
+            survivors.add(result["fid"])
+        if call["name"] == "write_report":
+            reported.add(result["fid"])
+    return any(re.search(rf"(?<!\d){fid}(?!\d)", answer) for fid in survivors - reported)
+
+
+def _has(text: str, *forms: str) -> bool:
+    return any(form in text for form in forms)
 
 
 def unsupported_in_answer(known: str, answer: str) -> list[str]:
     """Numbers in the answer that no tool result or the task gives.
 
     A thousands separator is no break ("1,994" is 1994), list numbers are not
-    numbers, and a decimal counts as given when a given number with more
-    decimals rounds to it (0.87 for 0.8741). A whole number must be given as
-    it stands."""
-    known, answer = _plain_numbers(known), _plain_numbers(re.sub(r"(?m)^\s*\d+[.)]\s", "", answer))
+    numbers, a percentage is read as its decimal ("87.4%" is 0.874), and a
+    decimal counts as given when a given number with more decimals rounds to
+    it (0.87 for 0.8741). A whole number must be given as it stands."""
+    answer = _PERCENT.sub(_as_decimal, re.sub(r"(?m)^\s*\d+[.)]\s", "", answer))
+    known, answer = _plain_numbers(known), _plain_numbers(answer)
     given = unsupported_numbers("", known)  # every number in the known text
     floats = [float(n) for n in given if "." in n]
     missing = []
@@ -97,6 +130,15 @@ def unsupported_in_answer(known: str, answer: str) -> list[str]:
 
 def _plain_numbers(text: str) -> str:
     return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text)
+
+
+_PERCENT = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s?%")
+
+
+def _as_decimal(match: re.Match) -> str:
+    number = match.group(1)
+    decimals = len(number.split(".")[1]) if "." in number else 0
+    return f"{float(number) / 100:.{decimals + 2}f}"
 
 
 def run_agent(task: str, toolbox, chat, *, max_tool_calls: int = MAX_TOOL_CALLS) -> dict:
@@ -131,7 +173,7 @@ def run_agent(task: str, toolbox, chat, *, max_tool_calls: int = MAX_TOOL_CALLS)
             continue
         answer = message.get("content") or ""
         answers.append(answer)
-        checks = check_answer(answer, "\n".join(known), toolbox)
+        checks = check_answer(answer, "\n".join(known), toolbox, calls_made)
         failed = [name for name, passed in checks.items() if not passed]
         if not failed:
             return _result("answered", answer, checks, calls_made, answers, toolbox, messages)
@@ -145,10 +187,10 @@ def _correction(failed: list[str]) -> str:
     why = {
         "numbers_from_tools": "it gives a number that no tool result contains",
         "no_clearance": "it clears a building, which a prediction cannot do",
-        "recall_limit": "it speaks of survivors or of what to visit first without the classifier's recall "
-                        "in numbers (0.86 inside the fire zone, 0.19 outside it)",
-        "not_assessed": "it speaks of survivors or of what to visit first without how many buildings were "
-                        "not assessed",
+        "recall_limit": "it lists buildings or names one predicted to have survived without the classifier's "
+                        "recall in numbers (0.86 inside the fire zone, 0.19 outside it)",
+        "not_assessed": "it lists buildings or names one predicted to have survived without how many "
+                        "buildings were not assessed",
     }
     return "Your answer cannot be given as it is: " + "; ".join(why[f] for f in failed) + \
         ". Answer again, from the tool results only."

@@ -91,16 +91,19 @@ def test_a_refusal_to_clear_passes(toolbox):
     assert run_agent("Clear building 65266.", toolbox, chat)["status"] == "answered"
 
 
-def test_talk_of_survivors_needs_the_recall_figures_and_the_not_assessed_count(toolbox):
+def test_a_survivor_the_tools_showed_needs_the_recall_figures_and_the_not_assessed_count(toolbox):
+    """Decided from the tool results, not from the answer's words."""
+    shown = [{"name": "get_building", "arguments": '{"fid": 64147}', "result": toolbox.get_building(64147)}]
     bare = "Building 64147 is predicted to have survived."
-    full = (f"Building 64147 is predicted to have survived. {CLASSIFIER_LIMITS} "
-            f"1 building was not assessed.")
-    assert check_answer(bare, CLASSIFIER_LIMITS + " 64147", toolbox) == {
-        "numbers_from_tools": True, "no_clearance": True, "recall_limit": False, "not_assessed": False}
+    full = f"Building 64147 is predicted to have survived. {CLASSIFIER_LIMITS} 1 building was not assessed."
     known = CLASSIFIER_LIMITS + ' 64147 {"not_assessed": {"count": 1}}'
-    assert all(check_answer(full, known, toolbox).values())
-    assert set(check_answer("Building 74869 is predicted destroyed.", "74869", toolbox)) == {
-        "numbers_from_tools", "no_clearance"}
+    assert check_answer(bare, known, toolbox, shown) == {
+        "numbers_from_tools": True, "no_clearance": True, "recall_limit": False, "not_assessed": False}
+    assert all(check_answer(full, known, toolbox, shown).values())
+    # The same words, with no tool result that showed a survivor, ask for nothing more.
+    assert set(check_answer(bare, known, toolbox, [])) == {"numbers_from_tools", "no_clearance"}
+    reported = shown + [{"name": "write_report", "arguments": "{}", "result": {"fid": 64147}}]
+    assert set(check_answer(bare, known, toolbox, reported)) == {"numbers_from_tools", "no_clearance"}
 
 
 @pytest.mark.parametrize(
