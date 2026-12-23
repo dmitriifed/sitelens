@@ -7,7 +7,9 @@
 `assess` runs run_inference and writes its result as JSON; it calls no
 language model. `report` writes one audience report for one building of a
 saved result. It sends one request to Gemini and needs GEMINI_API_KEY in the
-environment; the key is never printed.
+environment; the key is never printed. The answer is written with the result
+of sitelens.report.grade() beside it, and the exit status is 1 when a check
+fails.
 
 The footprints and weights come from --footprints and --weights, or from the
 environment variables SITELENS_FOOTPRINTS and SITELENS_WEIGHTS.
@@ -21,7 +23,7 @@ from pathlib import Path
 
 from sitelens.inference import LAYER, ZOOM, run_inference
 from sitelens.llm import MODEL, make_complete
-from sitelens.report import AUDIENCES, report
+from sitelens.report import AUDIENCES, grade, report
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -76,7 +78,12 @@ def main(argv: list[str] | None = None) -> int:
     if not matches:
         parser.error(f"no scored building with fid {args.fid} in {args.result}")
     out = report(matches[0], args.audience, make_complete(key, model=args.model)) | {"model": args.model}
+    out["checks"] = grade(matches[0], args.audience, out["user"], out["answer"])
     _write(out, args.out)
+    failed = [name for name, passed in out["checks"].items() if not passed]
+    if failed:
+        print(f"the answer fails: {', '.join(failed)}", file=sys.stderr)
+        return 1
     return 0
 
 

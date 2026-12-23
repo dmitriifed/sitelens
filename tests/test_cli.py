@@ -62,23 +62,44 @@ def test_assess_refuses_bad_arguments(calls, capsys, argv, message):
     assert stop.value.code == 2 and message in capsys.readouterr().err and calls == []
 
 
-def test_report_writes_one_report_for_one_building(monkeypatch, tmp_path):
+GOOD_LEGAL = (
+    "Predicted condition: destroyed (model-predicted, p_destroyed = 0.87)\n"
+    "Agreement with reference label: agrees (reference label: destroyed)\n"
+    "Statement classes used: predicted\n"
+    "Limitations:\n- Classifier: recall 0.86 inside the fire zone and 0.19 outside it."
+)
+
+
+def report_with(answer, monkeypatch, tmp_path):
     saved = tmp_path / "result.json"
     saved.write_text(json.dumps(RESULT), encoding="utf-8")
     keys = []
 
     def make_complete(key, model):
         keys.append((key, model))
-        return lambda system, user, temperature, max_tokens: "Predicted condition: destroyed"
+        return lambda system, user, temperature, max_tokens: answer
 
     monkeypatch.setattr(cli, "make_complete", make_complete)
     monkeypatch.setenv("GEMINI_API_KEY", "test-key-0000")
     out = tmp_path / "report.json"
-    assert cli.main(["report", str(saved), "--fid", "74869", "--audience", "legal", "--out", str(out)]) == 0
-    written = json.loads(out.read_text(encoding="utf-8"))
-    assert written["answer"] == "Predicted condition: destroyed" and written["audience"] == "legal"
+    status = cli.main(["report", str(saved), "--fid", "74869", "--audience", "legal", "--out", str(out)])
+    return status, json.loads(out.read_text(encoding="utf-8")), out.read_text(encoding="utf-8"), keys
+
+
+def test_report_writes_one_report_with_its_checks(monkeypatch, tmp_path):
+    status, written, text, keys = report_with(GOOD_LEGAL, monkeypatch, tmp_path)
+    assert status == 0
+    assert written["answer"] == GOOD_LEGAL and written["audience"] == "legal"
+    assert written["checks"] and all(written["checks"].values())
     assert written["model"] == "gemini-2.5-flash" and keys == [("test-key-0000", "gemini-2.5-flash")]
-    assert "test-key-0000" not in out.read_text(encoding="utf-8")
+    assert "test-key-0000" not in text
+
+
+def test_a_report_that_fails_a_check_is_written_and_exits_1(monkeypatch, tmp_path, capsys):
+    status, written, _, _ = report_with("Predicted condition: destroyed", monkeypatch, tmp_path)
+    assert status == 1
+    assert written["checks"]["probability"] is False and written["checks"]["classifier_limits"] is False
+    assert "the answer fails: " in capsys.readouterr().err
 
 
 def test_report_needs_a_key_and_a_scored_building(monkeypatch, tmp_path, capsys):
