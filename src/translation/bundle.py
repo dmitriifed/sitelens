@@ -165,7 +165,7 @@ def format_bundle(
     parts.append("\nAUDIT METADATA")
     parts.append(f"  audit_reference: {_AUDIT_REFERENCE}")
     parts.append("  damage labels: Vescovo et al. 2025 Noto Peninsula dataset")
-    parts.append("                 n=140,208, F1=0.94 against ground survey (CC-BY 4.0)")
+    parts.append("                 F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208 (CC-BY 4.0)")
     parts.append("                 DOI 10.5281/zenodo.11055711")
     parts.append("  imagery:       GSI post-event orthophoto, 47 cm/pixel, captured 11 Jan 2024")
     parts.append("  hazard zones:  GSI post-event hazard layer")

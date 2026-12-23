@@ -65,7 +65,7 @@ CONSTRAINTS
 - If primary peril is "none (building survived)", set "Documented peril attribution" to "none — building survived" and list "no peril attribution applicable" as a limitation note.
 
 FORMAT
-Building reference: [s_fid] (source: Vescovo et al. 2025, n=140,208, F1=0.94 against ground survey)
+Building reference: [s_fid] (source: Vescovo et al. 2025, F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208)
 Location: [municipality], [lat], [lon] (source: building polygon centroid)
 Documented condition: [destroyed / surviving / obstructed] (source: damage_val field)
 Documented hazard context: [hazard flags, MMI] (sources: GSI hazard layer; USGS ShakeMap)
