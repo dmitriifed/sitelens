@@ -15,6 +15,9 @@ from sitelens.device import resolve_device
 # The release asset `mobilenetv2_noto.pt` of github.com/dmitriifed/sitelens, tag weights-v1.
 WEIGHTS_URL = "https://github.com/dmitriifed/sitelens/releases/download/weights-v1/mobilenetv2_noto.pt"
 WEIGHTS_SHA256 = "a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba"
+# The contrast pivot of the mosaic these weights were trained on. Every mosaic
+# is adjusted with it, so that its crops are adjusted as the training crops were.
+TRAINING_PIVOT = 86
 
 # As model/train.py prepared the crops for the network.
 IMG_SIZE = 224

@@ -26,11 +26,16 @@ ATTRIBUTES = {
 }
 
 
-def preprocessing(pivot: int) -> dict:
+def preprocessing(pivot: int | None) -> dict:
     """How the crops were made. The reader and its version are included because
-    a window moved by under 0.02 px changes the crop, and that can change a score."""
+    a window moved by under 0.02 px changes the crop, and that can change a score.
+    pivot=None means the raster was adjusted before it was given."""
+    adjust = (
+        {"brightness": BRIGHTNESS, "contrast": CONTRAST, "gamma": GAMMA, "pivot": int(pivot)}
+        if pivot is not None else {"by": "the caller, before input"}
+    )
     return {
-        "adjust": {"brightness": BRIGHTNESS, "contrast": CONTRAST, "gamma": GAMMA, "pivot": int(pivot)},
+        "adjust": adjust,
         "pad": f"{CONTEXT_PAD} of the footprint's larger side in degrees, then squared in pixels",
         "reader": "rasterio windowed read, boundless with fill 0, bilinear",
         "crop_size": CROP_SIZE,
@@ -48,7 +53,7 @@ def build_records(
     *,
     source: Mapping,
     raster_crs,
-    pivot: int,
+    pivot: int | None,
     weights_sha256: str = WEIGHTS_SHA256,
     threshold: float = THRESHOLD,
 ) -> list[dict]:
@@ -58,7 +63,7 @@ def build_records(
     for its images; `footprints` is what load_footprints returned. `source` says
     where the raster came from, for example {"layer": ..., "zoom": 18} for a GSI
     mosaic, and is copied as given. `raster_crs` and `pivot` are those the crops
-    were cut and adjusted with.
+    were cut and adjusted with; pivot=None for a raster adjusted before input.
 
     The model's answer is `p_destroyed` and `predicted`. The label from the
     footprint file is kept apart, as `reference_label` and `reference_damage_val`,
