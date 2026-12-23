@@ -2,7 +2,7 @@ import pytest
 import requests
 
 from sitelens import llm
-from sitelens.llm import ModelNotFound, chat_completion, make_complete
+from sitelens.llm import ModelNotFound, chat_completion, chat_with_tools, make_complete
 from sitelens.report import report
 
 KEY = "test-key-0000"
@@ -85,3 +85,68 @@ def test_failures_raise_without_the_key(session):
 def test_a_key_is_required():
     with pytest.raises(ValueError):
         chat_completion("s", "u", 0.0, 10, api_key="", session=FakeSession())
+
+
+TOOLS = [{"type": "function", "function": {"name": "get_building", "description": "One building.",
+                                            "parameters": {"type": "object", "properties": {"fid": {"type": "integer"}},
+                                                           "required": ["fid"]}}}]
+CALL = {"id": "call_1", "type": "function", "function": {"name": "get_building", "arguments": '{"fid": 74869}'}}
+
+
+def tool_answer(**message):
+    return {"choices": [{"message": {"role": "assistant"} | message, "finish_reason": "stop"}], "model": "m"}
+
+
+def test_chat_with_tools_sends_the_messages_as_given_and_the_tools():
+    signed = {"role": "assistant", "content": None, "tool_calls": [CALL],
+              "extra_content": {"google": {"thought_signature": "c2ln"}}}
+    messages = [{"role": "user", "content": "Building 74869?"}, signed,
+                {"role": "tool", "tool_call_id": "call_1", "content": '{"fid": 74869}'}]
+    session = FakeSession(Response(200, tool_answer(content="It is predicted destroyed.")))
+    body, data = chat_with_tools(messages, TOOLS, api_key=KEY, model="gemini-3.8-flash", session=session)
+    sent = session.calls[0]["json"]
+    assert sent == body == {"model": "gemini-3.8-flash", "messages": messages, "tools": TOOLS, "tool_choice": "auto"}
+    assert sent["messages"][1]["extra_content"] == {"google": {"thought_signature": "c2ln"}}
+    assert data["choices"][0]["message"]["content"] == "It is predicted destroyed."
+
+
+def test_chat_with_tools_sends_optional_settings_only_when_given():
+    session = FakeSession(Response(200, tool_answer(content="ok")))
+    body, _ = chat_with_tools([{"role": "user", "content": "x"}], TOOLS, api_key=KEY, temperature=0.0,
+                              max_tokens=512, reasoning_effort="low", session=session)
+    assert (body["temperature"], body["max_tokens"], body["reasoning_effort"]) == (0.0, 512, "low")
+
+
+def test_chat_with_tools_returns_tool_calls_as_received():
+    signed = tool_answer(content=None, tool_calls=[CALL], extra_content={"google": {"thought_signature": "c2ln"}})
+    _, data = chat_with_tools([{"role": "user", "content": "x"}], TOOLS, api_key=KEY,
+                              session=FakeSession(Response(200, signed)))
+    assert data == signed
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        {"content": None},
+        {"content": "  "},
+        {"content": None, "tool_calls": [{"id": "c", "type": "function", "function": {"name": "f"}}]},
+        {"content": None, "tool_calls": [{"type": "function", "function": {"name": "f", "arguments": "{}"}}]},
+        {"content": None, "tool_calls": ["get_building"]},
+    ],
+)
+def test_chat_with_tools_refuses_an_answer_it_cannot_use(message):
+    with pytest.raises(RuntimeError) as error:
+        chat_with_tools([{"role": "user", "content": "x"}], TOOLS, api_key=KEY,
+                        session=FakeSession(Response(200, tool_answer(**message))))
+    assert KEY not in str(error.value)
+
+
+def test_chat_with_tools_shares_the_error_handling():
+    with pytest.raises(ModelNotFound, match="gemini-3.8-flash"):
+        chat_with_tools([], TOOLS, api_key=KEY, model="gemini-3.8-flash",
+                        session=FakeSession(Response(404, text="not found")))
+    with pytest.raises(RuntimeError) as error:
+        chat_with_tools([], TOOLS, api_key=KEY, session=FakeSession(Response(400, text=f"bad {KEY}")))
+    assert KEY not in str(error.value)
+    with pytest.raises(RuntimeError, match="without a message"):
+        chat_with_tools([], TOOLS, api_key=KEY, session=FakeSession(Response(200, {"choices": []})))
