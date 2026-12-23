@@ -94,6 +94,7 @@ def test_request_url_user_agent_and_delay(no_delay):
     url, timeout, headers = session.calls[0]
     assert url.startswith(f"https://cyberjapandata.gsi.go.jp/xyz/{PUBLISHED_LAYER}/18/")
     assert headers == {"User-Agent": USER_AGENT} and timeout == 15
+    assert USER_AGENT.startswith("SiteLens") and "github.com/dmitriifed/sitelens" in USER_AGENT
     assert no_delay == [0.1] * 42
 
 

@@ -24,7 +24,7 @@ TILE_SIZE = 256
 MAX_TILES = 1000
 REQUEST_DELAY_S = 0.1  # GSI is a government server: at most 10 requests a second
 REQUEST_TIMEOUT_S = 15
-USER_AGENT = "SensingRisk-prototype/0.1 (research, contact: Dmitrii Fedorov)"
+USER_AGENT = "SiteLens (research; +https://github.com/dmitriifed/sitelens)"
 MIN_TILE_BYTES = 200  # a response this small is a blank tile, as in the legacy fetcher
 NO_SUCH_TILE = 404  # GSI's status for a tile outside the layer (asked for 18/0/0 on 23 Dec 2026)
 
