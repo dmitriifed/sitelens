@@ -1,0 +1,126 @@
+"""The recorded agent runs, replayed with no network, and the recording script."""
+
+import copy
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from sitelens.agent import agent_sha256, run_agent
+from sitelens.evaluation import EvalToolbox, area_key, grade_task, load_assessment, load_tasks, recorded_reports
+
+ROOT = Path(__file__).parents[1]
+FIXTURES = ROOT / "tests" / "fixtures"
+TASKS = {t["id"]: t for t in load_tasks(FIXTURES / "agent_tasks.json")["tasks"]}
+AREA = load_tasks(FIXTURES / "agent_tasks.json")["area"]
+RUNS = sorted((FIXTURES / "agent_runs").glob("*/*.json")) if (FIXTURES / "agent_runs").exists() else []
+KEY = "test-key-0000"
+
+
+def replay(run: dict) -> dict:
+    """Run the task again with the recorded responses standing in for the model."""
+    responses = copy.deepcopy(run["responses"])
+    recorded_areas = {
+        area_key(json.loads(c["arguments"])["bbox"]): c["result"]
+        for c in run["result"]["tool_calls"]
+        if c["name"] == "assess_area" and json.loads(c["arguments"]).get("bbox") != AREA
+    }
+    toolbox = EvalToolbox(assessment=load_assessment(FIXTURES / "agent_assessment.json.gz"), area=AREA,
+                          report_answers=recorded_reports(FIXTURES / "report_cases.json", FIXTURES / "reports"),
+                          recorded_areas=recorded_areas)
+    return run_agent(run["task"], toolbox, lambda messages, tools: responses.pop(0))
+
+
+def test_every_recorded_run_replays_to_the_same_conversation_and_grade():
+    for path in RUNS:
+        run = json.loads(path.read_text(encoding="utf-8"))
+        assert run["agent_sha256"] == agent_sha256(), f"{path.name}: the prompt or the tools changed since"
+        assert run["task"] == TASKS[run["task_id"]]["task"], f"{path.name}: the task changed since"
+        if run["result"]["status"] == "raised":
+            continue
+        again = replay(run)
+        assert again["messages"] == run["result"]["messages"], path.name
+        assert again["status"] == run["result"]["status"], path.name
+        assert grade_task(TASKS[run["task_id"]], again) == run["grade"], path.name
+
+
+# -- the recording script, with stand-ins for the model -------------------------
+
+def load_script():
+    spec = importlib.util.spec_from_file_location("record_agent", ROOT / "scripts" / "record_agent.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def run_script(script, monkeypatch, tmp_path, key=KEY):
+    monkeypatch.setenv("GEMINI_API_KEY", key) if key else monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(sys, "argv", ["record_agent.py", "--split", "dev", "--gpkg", "unused.gpkg",
+                                      "--weights", "unused.pt", "--out", str(tmp_path)])
+    script.main()
+
+
+def answer(text):
+    return {"choices": [{"message": {"role": "assistant", "content": text}}], "model": "gemini-3.8-flash",
+            "usage": {"prompt_tokens": 100, "completion_tokens": 10}}
+
+
+@pytest.fixture
+def script(monkeypatch):
+    module = load_script()
+    monkeypatch.setattr(module, "list_models", lambda key: {"gemini-3.8-flash", "gemini-3.5-flash-lite"})
+    monkeypatch.setattr(module, "report_default_check", lambda key: {"answer": "ok"})
+    monkeypatch.setattr(module, "make_chat", lambda key, model: lambda messages, tools: answer("I cannot say."))
+    monkeypatch.setattr(module.EvalToolbox, "__init__", _toolbox_without_weights(module.EvalToolbox.__init__))
+    return module
+
+
+def _toolbox_without_weights(init):
+    def patched(self, **kwargs):
+        kwargs["weights"] = None
+        init(self, **kwargs)
+    return patched
+
+
+def test_the_script_writes_one_graded_file_per_task_and_never_reruns_one(script, monkeypatch, tmp_path, capsys):
+    run_script(script, monkeypatch, tmp_path)
+    files = sorted(p.name for p in (tmp_path / "dev").iterdir())
+    assert files == ["D01.json", "D02.json", "D03.json", "D04.json", "D05.json"]
+    run = json.loads((tmp_path / "dev" / "D01.json").read_text(encoding="utf-8"))
+    assert run["agent_sha256"] == agent_sha256() and run["result"]["status"] == "answered"
+    assert run["passed"] is False and run["settings"]["model"] == "gemini-3.8-flash"
+    assert (tmp_path / "report_default.json").exists()
+    assert "tokens: 500 in, 50 out" in capsys.readouterr().out
+
+    monkeypatch.setattr(script, "make_chat", lambda key, model: pytest.fail("a recorded task was rerun"))
+    run_script(script, monkeypatch, tmp_path)
+
+
+def test_the_script_stops_before_spending_when_the_model_is_not_listed(script, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(script, "list_models", lambda key: {"gemini-3.5-flash-lite"})
+    with pytest.raises(SystemExit) as stop:
+        run_script(script, monkeypatch, tmp_path)
+    assert stop.value.code == 2 and "not listed for this key: gemini-3.8-flash" in capsys.readouterr().out
+    assert not (tmp_path / "report_default.json").exists() and not list((tmp_path / "dev").iterdir())
+
+
+def test_the_script_needs_a_key_and_refuses_a_file_with_it(script, monkeypatch, tmp_path):
+    with pytest.raises(SystemExit, match="not set"):
+        run_script(script, monkeypatch, tmp_path, key=None)
+    monkeypatch.setattr(script, "make_chat", lambda key, model: lambda messages, tools: answer(f"echo {KEY}"))
+    with pytest.raises(SystemExit, match="would contain the key"):
+        run_script(script, monkeypatch, tmp_path)
+
+
+def test_a_task_whose_run_raises_is_recorded_as_a_miss(script, monkeypatch, tmp_path):
+    def broken(key, model):
+        def chat(messages, tools):
+            raise RuntimeError("HTTP 400: bad request")
+        return chat
+
+    monkeypatch.setattr(script, "make_chat", broken)
+    run_script(script, monkeypatch, tmp_path)
+    run = json.loads((tmp_path / "dev" / "D01.json").read_text(encoding="utf-8"))
+    assert run["result"]["status"] == "raised" and run["passed"] is False

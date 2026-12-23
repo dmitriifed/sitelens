@@ -35,20 +35,24 @@ def chat_completion(
     api_key: str,
     model: str = MODEL,
     base_url: str = BASE_URL,
+    reasoning_effort: str | None = REASONING_EFFORT,
     session=None,
 ) -> tuple[dict, dict]:
     """Send one request. Returns (request body, response JSON).
 
-    Raises ModelNotFound on 404, RuntimeError on any other failure or on an
-    answer without text. No error message contains the key.
+    reasoning_effort is sent as given; None leaves it out ("none" is
+    documented for 2.5 models only). Raises ModelNotFound on 404,
+    RuntimeError on any other failure or on an answer without text. No error
+    message contains the key.
     """
     body = {
         "model": model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "temperature": temperature,
         "max_tokens": max_tokens,
-        "reasoning_effort": REASONING_EFFORT,
     }
+    if reasoning_effort is not None:
+        body["reasoning_effort"] = reasoning_effort
     data = _post(body, api_key=api_key, base_url=base_url, session=session)
     try:
         text = data["choices"][0]["message"]["content"]
