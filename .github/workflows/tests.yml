@@ -40,7 +40,7 @@ jobs:
           enable-cache: true
 
       - name: Install from the lock, CPU torch
-        run: uv sync --locked --extra cpu --group dev
+        run: uv sync --locked --extra cpu --extra api --group dev
 
       # The published weights, from the release weights-v1, checked by sha256
       # before any test runs, so that pytest itself never uses the network.
@@ -57,4 +57,4 @@ jobs:
         env:
           SITELENS_WEIGHTS: ${{ runner.temp }}/mobilenetv2_noto.pt
           SITELENS_REQUIRE_WEIGHTS: "1"
-        run: uv run --locked --extra cpu --group dev pytest
+        run: uv run --locked --extra cpu --extra api --group dev pytest
