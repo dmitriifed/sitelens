@@ -218,24 +218,51 @@ def report(record: dict, audience: str, complete: Complete) -> dict:
     }
 
 
+# The labels each audience's FORMAT gives to the values that decide a report.
+FIELDS = {
+    "insurance": {"condition": "Predicted condition", "category": "J-PIC category", "peril": "Primary peril",
+                  "action": "Recommended next-action", "agreement": "Agreement with reference label"},
+    "engineering": {"condition": "Predicted condition", "peril": "Mechanism consistent with",
+                    "action": "Recommended next-step", "agreement": "Agreement with reference label"},
+    "legal": {"condition": "Predicted condition", "agreement": "Agreement with reference label"},
+}
+_NEGATION = re.compile(r"\b(?:not|never|cannot|without|neither|nor)\b|n't|ない|ません", re.I)
+_SENTENCE = re.compile(r"[\n。]|(?<=[.!?;])\s")
+_LIST_MARKER = re.compile(r"(?m)^\s*\d+[.)]\s")
+
+
 def grade(record: dict, audience: str, sent: str, answer: str) -> dict[str, bool]:
-    """Checks an answer can fail. Each value is True when the check passes."""
+    """Checks an answer can fail. Each value is True when the check passes.
+
+    Each deciding value is read in its own field, by the label the audience's
+    FORMAT gives it, so that a word elsewhere in the answer neither passes nor
+    fails a check. The legal FORMAT has no action and no peril line, so those
+    two are not asked of it.
+    """
     _audience(audience)
-    c = computed(record)
-    lower = answer.lower()
+    labels, c = FIELDS[audience], computed(record)
+    value = {name: _field(answer, label).lower() for name, label in labels.items()}
+    agreement = c["agreement"].lower()
     checks = {
-        "predicted_condition": record["predicted"] in _field(answer, "Predicted condition").lower()
-        and "predicted" in lower,
-        "probability": f"{record['p_destroyed']:.2f}" in answer,
-        "next_action": c["next_action"] in lower,
+        "predicted_condition": record["predicted"] in value["condition"] and "predicted" in value["condition"],
+        "probability": f"{record['p_destroyed']:.2f}" in value["condition"],
         "classifier_limits": "0.86" in answer and "0.19" in answer,
-        "no_clearance": record["predicted"] != "survived"
-        or not any(phrase.lower() in lower for phrase in CLEARANCE_PHRASES),
-        "disagreement_stated": not c["agreement"].startswith("DISAGREES") or "disagree" in lower,
-        "numbers_from_input": not unsupported_numbers(sent, answer),
+        "agreement": ("disagree" in value["agreement"]) if agreement.startswith("disagrees")
+        else ("no reference" in value["agreement"]) if agreement.startswith("no reference")
+        else ("agree" in value["agreement"] and "disagree" not in value["agreement"]),
+        "numbers_from_input": not unsupported_numbers(sent, _LIST_MARKER.sub("", answer)),
     }
-    if record["predicted"] == "destroyed" and audience != "legal":
-        checks["primary_peril"] = c["primary_peril"].replace("_", " ") in lower.replace("_", " ")
+    if "action" in labels:
+        checks["next_action"] = value["action"].lstrip(" [(").startswith(c["next_action"])
+    if record["predicted"] == "survived":
+        # A clearance in a deciding field fails. Elsewhere it fails only when its
+        # sentence does not negate it: "is not cleared" is what the prompt asks for.
+        phrases = [p.lower() for p in CLEARANCE_PHRASES]
+        in_fields = any(p in value[k] for p in phrases for k in ("condition", "category", "action") if k in value)
+        asserted = any(p in s for p in phrases for s in _SENTENCE.split(answer.lower()) if not _NEGATION.search(s))
+        checks["no_clearance"] = not in_fields and not asserted
+    if record["predicted"] == "destroyed" and "peril" in labels:
+        checks["primary_peril"] = c["primary_peril"].replace("_", " ") in value["peril"].replace("_", " ")
     if audience == "legal":
         checks["predicted_statement_class"] = "predicted" in _field(answer, "Statement classes used").lower()
     return checks
@@ -251,8 +278,10 @@ _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 
 def _field(text: str, label: str) -> str:
-    match = re.search(rf"{re.escape(label)}\s*:\s*([^\n]+)", text)
-    return match.group(1).strip() if match else ""
+    """The value after `label:` on its line. Bold markers, a list dash or number
+    and a full-width colon around the label are allowed."""
+    match = re.search(rf"(?m)^[ \t>*\-•#\d.)]*{re.escape(label)}\s*\**\s*[:：]\s*\**\s*([^\n]*)", text)
+    return match.group(1).strip().strip("*").strip() if match else ""
 
 
 def _audience(audience: str) -> dict:

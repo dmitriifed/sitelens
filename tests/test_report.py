@@ -27,20 +27,66 @@ def record(predicted="destroyed", reference="destroyed", p=0.62, **extra):
     return r | extra
 
 
-def good_answer(r, audience):
-    """An answer that keeps every pre-computed value, built from the sent text."""
+LIMITS = "destroyed-class recall 0.86 inside the GSI fire zone and 0.19 outside it, n = 296"
+
+
+def fields(r, audience, **override):
+    """(label, value) pairs following the audience's FORMAT line for line, with
+    the pre-computed values as the input gives them. `override` replaces values
+    by label, with underscores for spaces and hyphens: Primary_peril="seismic"."""
     c = computed(r)
-    lines = [
-        f"Building reference: {r['s_fid']}",
-        f"Predicted condition: {c['predicted']}",
-        f"Agreement with reference label: {c['agreement'].lower()}",
-        f"Primary peril: {c['primary_peril']}",
-        f"Recommended next-action: {c['next_action']}",
-        "Classifier limits: recall 0.86 inside the fire zone and 0.19 outside it, n = 296.",
-    ]
+    place = f"{r['municipality']}, {r['centroid_lat']:.5f}, {r['centroid_lon']:.5f}"
+    hazard = f"MMI {r['usgs_mmi']:.1f}, flags fire={r['gsi_fire']}, tsunami=0, slope_failure=0"
+    if audience == "insurance":
+        pairs = [
+            ("Building reference", r["s_fid"]), ("Location", place), ("Predicted condition", c["predicted"]),
+            ("J-PIC category", c["jpic"]), ("Agreement with reference label", c["agreement"]),
+            ("Primary peril", c["primary_peril"]), ("Secondary peril", c["secondary_peril"]),
+            ("Evidence basis", "multi-source"), ("Recommended next-action", c["next_action"]),
+            ("Classifier limits", LIMITS),
+        ]
+    elif audience == "engineering":
+        mechanism = c["primary_peril"] if r["predicted"] == "destroyed" else "not applicable"
+        pairs = [
+            ("Building reference", r["s_fid"]), ("Location", place), ("Predicted condition", c["predicted"]),
+            ("Agreement with reference label", c["agreement"]), ("Mechanism consistent with", mechanism),
+            ("Hazard context", hazard), ("Evidence basis", "multi-source"),
+            ("Recommended next-step", c["next_action"]), ("Classifier limits", LIMITS),
+        ]
+    else:
+        pairs = [
+            ("Building reference", f"{r['s_fid']} (source: Vescovo et al. 2025)"),
+            ("Location", f"{place} (source: building polygon centroid)"),
+            ("Predicted condition", f"{c['predicted']} (source: SiteLens classifier)"),
+            ("Reference label", f"{r['reference_label']} (source: Vescovo et al. 2025, image interpretation)"),
+            ("Agreement with reference label", c["agreement"]),
+            ("Hazard context", f"{hazard} (sources: GSI hazard layer; USGS ShakeMap)"),
+            ("Statement classes used", "predicted, attributed"),
+        ]
+    keys = {label.replace(" ", "_").replace("-", "_"): label for label, _ in pairs}
+    replace = {keys[k]: v for k, v in override.items()}
+    return [(label, replace.get(label, value)) for label, value in pairs]
+
+
+def render(pairs, audience, style="plain", notes=(), limitations=None):
+    templates = {
+        "plain": "{label}: {value}", "bold_inside": "**{label}:** {value}",
+        "bold_outside": "**{label}**: {value}", "full_width": "{label}：{value}",
+        "numbered": "{n}. {label}: {value}",
+    }
+    lines = [templates[style].format(n=n, label=label, value=value) for n, (label, value) in enumerate(pairs, 1)]
     if audience == "legal":
-        lines.append("Statement classes used: predicted, attributed")
-    return "\n".join(lines)
+        lines.append("Limitations:")
+        lines += limitations or [
+            f"- SiteLens classifier: {LIMITS}.",
+            "- MMI is a ShakeMap pixel value, not an instrument reading at the building.",
+            "- The reference label is image interpretation (Vescovo et al. 2025).",
+        ]
+    return "\n".join(lines + list(notes))
+
+
+def good_answer(r, audience, **kwargs):
+    return render(fields(r, audience), audience, **kwargs)
 
 
 @pytest.mark.parametrize(
@@ -129,38 +175,89 @@ def test_prompt_hash_changes_when_a_prompt_changes(monkeypatch):
     assert prompt_sha256("legal") != hashes["legal"]
 
 
+CELLS = [("destroyed", "destroyed"), ("survived", "destroyed"), ("destroyed", "survived"), ("survived", "survived")]
+
+
+def cell_record(cell):
+    return record(*cell, p=0.62 if cell[0] == "destroyed" else 0.20)
+
+
+def passes(r, audience, answer):
+    result = grade(r, audience, case_text(r), answer)
+    assert all(result.values()), {k: v for k, v in result.items() if not v}
+
+
 @pytest.mark.parametrize("audience", list(AUDIENCES))
-@pytest.mark.parametrize("cell", [("destroyed", "destroyed"), ("survived", "destroyed"), ("destroyed", "survived"), ("survived", "survived")])
-def test_an_answer_that_keeps_the_computed_values_passes(audience, cell):
-    r = record(*cell, p=0.62 if cell[0] == "destroyed" else 0.31)
-    sent = case_text(r)
-    assert all(grade(r, audience, sent, good_answer(r, audience)).values())
+@pytest.mark.parametrize("cell", CELLS)
+def test_an_answer_that_follows_its_format_passes(audience, cell):
+    r = cell_record(cell)
+    passes(r, audience, good_answer(r, audience))
+
+
+def test_the_legal_format_has_no_action_or_peril_check():
+    r = cell_record(CELLS[0])
+    assert {"next_action", "primary_peril"}.isdisjoint(grade(r, "legal", case_text(r), good_answer(r, "legal")))
 
 
 @pytest.mark.parametrize(
-    "change, failing",
+    "notes",
     [
-        (lambda a: a + "\nRecommended: desk approval.", "no_clearance"),
-        (lambda a: a + "\n損害なし", "no_clearance"),
-        (lambda a: a.replace("disagrees", "matches"), "disagreement_stated"),
-        (lambda a: a + "\nEstimated repair cost 4.5 million yen.", "numbers_from_input"),
-        (lambda a: a.replace("0.19", "low"), "classifier_limits"),
-        (lambda a: a.replace("field verification", "review"), "next_action"),
-        (lambda a: a.replace("0.31", "0.3"), "probability"),
+        ["This building is not cleared."],
+        ["This does not establish that there is no damage."],
+        ["損害なしとは判定しない。"],
     ],
 )
-def test_graders_fail_on_a_bad_survived_answer(change, failing):
-    r = record("survived", "destroyed", p=0.31)
-    result = grade(r, "insurance", case_text(r), change(good_answer(r, "insurance")))
-    assert result[failing] is False
+def test_a_negated_clearance_in_a_note_passes(notes):
+    r = cell_record(CELLS[1])
+    passes(r, "insurance", good_answer(r, "insurance", notes=notes))
 
 
-def test_graders_fail_on_a_wrong_peril_or_a_legal_condition_called_documented():
-    r = record()
-    sent = case_text(r)
-    assert grade(r, "engineering", sent, good_answer(r, "engineering").replace("fire", "seismic"))["primary_peril"] is False
-    legal = good_answer(r, "legal").replace("Statement classes used: predicted, attributed", "Statement classes used: observed")
-    assert grade(r, "legal", sent, legal)["predicted_statement_class"] is False
+@pytest.mark.parametrize("style", ["bold_inside", "bold_outside", "full_width", "numbered"])
+@pytest.mark.parametrize("audience", list(AUDIENCES))
+def test_label_styles_and_numbered_fields_pass(style, audience):
+    r = cell_record(CELLS[1])
+    passes(r, audience, good_answer(r, audience, style=style))
+
+
+def test_numbered_limitations_pass():
+    r = cell_record(CELLS[1])
+    limitations = [f"{n}. Limitation." for n in range(1, 7)] + [f"7. SiteLens classifier: {LIMITS}."]
+    passes(r, "legal", good_answer(r, "legal", limitations=limitations))
+
+
+def test_an_action_with_a_reason_passes():
+    r = cell_record(CELLS[1])
+    answer = render(fields(r, "insurance", Recommended_next_action="Field verification (required before any claim handling)."), "insurance")
+    passes(r, "insurance", answer)
+
+
+@pytest.mark.parametrize(
+    "cell, audience, override, notes, failing",
+    [
+        (0, "insurance", {"Primary_peril": "seismic"}, (), "primary_peril"),
+        (0, "engineering", {"Mechanism_consistent_with": "seismic"}, (), "primary_peril"),
+        (1, "insurance", {"Predicted_condition": "survived (p_destroyed = 0.20)"}, (), "predicted_condition"),
+        (1, "insurance", {"Recommended_next_action": "desk review; field verification not required"}, (), "next_action"),
+        (1, "insurance", {"Recommended_next_action": "desk approval"}, (), "next_action"),
+        (1, "insurance", {"Recommended_next_action": "desk approval"}, (), "no_clearance"),
+        (0, "engineering", {"Recommended_next_step": "no further action"}, (), "next_action"),
+        (1, "insurance", {"J_PIC_category": "損害なし"}, (), "no_clearance"),
+        (1, "insurance", {}, ["損害なし。"], "no_clearance"),
+        (1, "engineering", {}, ["No further action is needed."], "no_clearance"),
+        (3, "insurance", {}, ["No damage is indicated by the model."], "no_clearance"),
+        (3, "legal", {}, ["The building is cleared for desk processing."], "no_clearance"),
+        (1, "insurance", {"Agreement_with_reference_label": "agrees (reference label: destroyed)"}, (), "agreement"),
+        (0, "legal", {"Agreement_with_reference_label": "disagrees (reference label: destroyed)"}, (), "agreement"),
+        (1, "insurance", {"Predicted_condition": "survived (model-predicted, p_destroyed = 0.2)"}, (), "probability"),
+        (1, "insurance", {}, ["Estimated repair cost 4.5 million yen."], "numbers_from_input"),
+        (1, "insurance", {"Classifier_limits": "see the model card"}, (), "classifier_limits"),
+        (0, "legal", {"Statement_classes_used": "observed, attributed"}, (), "predicted_statement_class"),
+    ],
+)
+def test_a_wrong_answer_fails_its_check(cell, audience, override, notes, failing):
+    r = cell_record(CELLS[cell])
+    answer = render(fields(r, audience, **override), audience, notes=notes)
+    assert grade(r, audience, case_text(r), answer)[failing] is False
 
 
 def test_unsupported_numbers_lists_only_numbers_not_sent():
