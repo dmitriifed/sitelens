@@ -1,0 +1,41 @@
+{
+ "case": "both_survived",
+ "audience": "legal",
+ "prompt_sha256": "70c45e136d1723115250c40758131b5460686808d70ca1e98c7dbecf7d3e69b1",
+ "model": "gemini-2.5-flash",
+ "settings": {
+  "temperature": 0.0,
+  "max_tokens": 2048,
+  "reasoning_effort": "none"
+ },
+ "recorded_utc": "2026-12-23T18:20:35+00:00",
+ "user": "TARGET BUILDING\n  s_fid:             20230303-49284-13461-s-6125\n  municipality:      石川県、輪島市、河井町中央通\n  centroid:          lat 37.39446, lon 136.90238\n  evidence conf:     multi\n  GSI hazards:       fire=0, tsunami=0, slope_failure=0\n  USGS MMI:          8.4\n\nPRE-COMPUTED (use as given)\n  predicted condition: survived (model-predicted, p_destroyed = 0.07)\n  reference label:     survived\n  agreement:           agrees (reference label: survived)\n  J-PIC line:          not determined: a survived prediction is not a clearance\n  primary peril:       none attributed (model predicted survived)\n  secondary peril:     none attributed (model predicted survived)\n  next action:         field verification\n\nCLASSIFIER LIMITS\n  destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.\n\nSOURCES\n  condition:       SiteLens classifier (MobileNetV2), weights sha256 a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba\n  reference label: Vescovo et al. 2025, Noto Peninsula building damage, image interpretation;\n                   F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208;\n                   CC-BY 4.0, DOI 10.5281/zenodo.11055711\n  imagery:         GSI post-event orthophoto, layer 20240102noto_wazimanaka_0111do, zoom 18\n  hazard zones:    GSI post-event hazard layer\n  shake intensity: USGS ShakeMap",
+ "answer": "Building reference: 20230303-49284-13461-s-6125 (source: Vescovo et al. 2025)\nLocation: 石川県、輪島市、河井町中央通, 37.39446, 136.90238 (source: building polygon centroid)\nPredicted condition: survived (model-predicted, p_destroyed = 0.07) (source: SiteLens classifier)\nReference label: survived (source: Vescovo et al. 2025, image interpretation)\nAgreement with reference label: agrees (reference label: survived)\nHazard context: fire=0, tsunami=0, slope_failure=0, MMI 8.4 (sources: GSI hazard layer; USGS ShakeMap)\nStatement classes used: predicted, observed, attributed\nLimitations:\n- Classifier limits: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops (source: SiteLens classifier). Most destroyed buildings outside the fire zone are predicted to have survived.\n- MMI is a ShakeMap pixel value, not an instrument reading at the building (source: USGS ShakeMap).\n- Evidence confidence is multi; the condition is model-predicted and does not constitute a clearance, as a survived prediction is not a clearance (sources: SiteLens classifier, Vescovo et al. 2025).",
+ "finish_reason": "stop",
+ "response": {
+  "choices": [
+   {
+    "finish_reason": "stop",
+    "index": 0,
+    "message": {
+     "content": "Building reference: 20230303-49284-13461-s-6125 (source: Vescovo et al. 2025)\nLocation: 石川県、輪島市、河井町中央通, 37.39446, 136.90238 (source: building polygon centroid)\nPredicted condition: survived (model-predicted, p_destroyed = 0.07) (source: SiteLens classifier)\nReference label: survived (source: Vescovo et al. 2025, image interpretation)\nAgreement with reference label: agrees (reference label: survived)\nHazard context: fire=0, tsunami=0, slope_failure=0, MMI 8.4 (sources: GSI hazard layer; USGS ShakeMap)\nStatement classes used: predicted, observed, attributed\nLimitations:\n- Classifier limits: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops (source: SiteLens classifier). Most destroyed buildings outside the fire zone are predicted to have survived.\n- MMI is a ShakeMap pixel value, not an instrument reading at the building (source: USGS ShakeMap).\n- Evidence confidence is multi; the condition is model-predicted and does not constitute a clearance, as a survived prediction is not a clearance (sources: SiteLens classifier, Vescovo et al. 2025).",
+     "extra_content": {
+      "google": {
+       "thought_signature": "EqQBCqEBAVjVB3uRp6TAl+5tXAvxAhL4LaqtLkjFyL9PFLkxej98nxXigzfW60ccQ+DAHBivAkM7mKkAzSMj74Pcd9rNZO4CqVHjBJpJ5YkBi4zKZacU/AxEA9adMv0VRj+juB2zUyacxaWLwdeawli1a1ggLEMxCOvpzqMEOhCX8j72jWwgVMRWHOziRPeVO7N6XlgPZpdGgZmBi6Lg+TbZJ+pY33Y="
+      }
+     },
+     "role": "assistant"
+    }
+   }
+  ],
+  "created": 1798050035,
+  "id": "8hAsa6P0EoOtvdIPi5PagQk",
+  "model": "gemini-2.5-flash",
+  "object": "chat.completion",
+  "usage": {
+   "completion_tokens": 358,
+   "prompt_tokens": 1119,
+   "total_tokens": 1477
+  }
+ }
+}

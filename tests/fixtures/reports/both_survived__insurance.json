@@ -1,0 +1,41 @@
+{
+ "case": "both_survived",
+ "audience": "insurance",
+ "prompt_sha256": "66f26e8684882c2f8d21e4e0cf2a108cc187c1b02327ba71fa48fd8b386586d2",
+ "model": "gemini-2.5-flash",
+ "settings": {
+  "temperature": 0.2,
+  "max_tokens": 2048,
+  "reasoning_effort": "none"
+ },
+ "recorded_utc": "2026-12-23T18:20:33+00:00",
+ "user": "TARGET BUILDING\n  s_fid:             20230303-49284-13461-s-6125\n  municipality:      石川県、輪島市、河井町中央通\n  centroid:          lat 37.39446, lon 136.90238\n  evidence conf:     multi\n  GSI hazards:       fire=0, tsunami=0, slope_failure=0\n  USGS MMI:          8.4\n\nPRE-COMPUTED (use as given)\n  predicted condition: survived (model-predicted, p_destroyed = 0.07)\n  reference label:     survived\n  agreement:           agrees (reference label: survived)\n  J-PIC line:          not determined: a survived prediction is not a clearance\n  primary peril:       none attributed (model predicted survived)\n  secondary peril:     none attributed (model predicted survived)\n  next action:         field verification\n\nCLASSIFIER LIMITS\n  destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.\n\nSOURCES\n  condition:       SiteLens classifier (MobileNetV2), weights sha256 a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba\n  reference label: Vescovo et al. 2025, Noto Peninsula building damage, image interpretation;\n                   F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208;\n                   CC-BY 4.0, DOI 10.5281/zenodo.11055711\n  imagery:         GSI post-event orthophoto, layer 20240102noto_wazimanaka_0111do, zoom 18\n  hazard zones:    GSI post-event hazard layer\n  shake intensity: USGS ShakeMap",
+ "answer": "Building reference: 20230303-49284-13461-s-6125\nLocation: 石川県、輪島市、河井町中央通、37.39446, 136.90238\nPredicted condition: survived (model-predicted, p_destroyed = 0.07)\nJ-PIC category: not determined: a survived prediction is not a clearance\nAgreement with reference label: agrees (reference label: survived)\nPrimary peril: none attributed (model predicted survived)\nSecondary peril: none attributed (model predicted survived)\nEvidence basis: multi-source\nRecommended next-action: field verification\nClassifier limits: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.",
+ "finish_reason": "stop",
+ "response": {
+  "choices": [
+   {
+    "finish_reason": "stop",
+    "index": 0,
+    "message": {
+     "content": "Building reference: 20230303-49284-13461-s-6125\nLocation: 石川県、輪島市、河井町中央通、37.39446, 136.90238\nPredicted condition: survived (model-predicted, p_destroyed = 0.07)\nJ-PIC category: not determined: a survived prediction is not a clearance\nAgreement with reference label: agrees (reference label: survived)\nPrimary peril: none attributed (model predicted survived)\nSecondary peril: none attributed (model predicted survived)\nEvidence basis: multi-source\nRecommended next-action: field verification\nClassifier limits: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.",
+     "extra_content": {
+      "google": {
+       "thought_signature": "EqQBCqEBAVjVB3vWyhUjr3s3u+cfHG2tb43tLHEVQPxAjWegmrrAWY4BpjARKtBHT87fXlQuHJhWV+k1JUeXQydv4YKLwB5cF+Hyjd7z+otnX7/BsHQxTML27/jxAqquupQxvyd6OA1irOw+V4ChLH3ohT2rds33z0KF2ejNGbL6qlhXgCGCuDtYZefFPw9aBNvJqNYf8y489wqbX1KfTJvcJ8+fy0c="
+      }
+     },
+     "role": "assistant"
+    }
+   }
+  ],
+  "created": 1798050033,
+  "id": "8BAsa_37G4PKkdUP_LGh8Q8",
+  "model": "gemini-2.5-flash",
+  "object": "chat.completion",
+  "usage": {
+   "completion_tokens": 230,
+   "prompt_tokens": 966,
+   "total_tokens": 1196
+  }
+ }
+}

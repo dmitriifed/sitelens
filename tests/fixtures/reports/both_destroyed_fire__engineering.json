@@ -1,0 +1,41 @@
+{
+ "case": "both_destroyed_fire",
+ "audience": "engineering",
+ "prompt_sha256": "57825bbe4fdc1fb2a588778716c2dfcd5a922abafda0487da945923fdf0bec5d",
+ "model": "gemini-2.5-flash",
+ "settings": {
+  "temperature": 0.3,
+  "max_tokens": 2048,
+  "reasoning_effort": "none"
+ },
+ "recorded_utc": "2026-12-23T18:20:24+00:00",
+ "user": "TARGET BUILDING\n  s_fid:             20230303-49284-13461-s-6493\n  municipality:      石川県、輪島市、河井町上本町\n  centroid:          lat 37.39573, lon 136.90121\n  evidence conf:     multi\n  GSI hazards:       fire=1, tsunami=0, slope_failure=0\n  USGS MMI:          8.4\n\nPRE-COMPUTED (use as given)\n  predicted condition: destroyed (model-predicted, p_destroyed = 0.87)\n  reference label:     destroyed\n  agreement:           agrees (reference label: destroyed)\n  J-PIC line:          model-predicted 全損 (total loss); not a determination\n  primary peril:       fire\n  secondary peril:     none indicated\n  next action:         field inspection\n\nCLASSIFIER LIMITS\n  destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.\n\nSOURCES\n  condition:       SiteLens classifier (MobileNetV2), weights sha256 a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba\n  reference label: Vescovo et al. 2025, Noto Peninsula building damage, image interpretation;\n                   F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208;\n                   CC-BY 4.0, DOI 10.5281/zenodo.11055711\n  imagery:         GSI post-event orthophoto, layer 20240102noto_wazimanaka_0111do, zoom 18\n  hazard zones:    GSI post-event hazard layer\n  shake intensity: USGS ShakeMap",
+ "answer": "Building reference: 20230303-49284-13461-s-6493\nLocation: 石川県、輪島市、河井町上本町, 37.39573, 136.90121\nPredicted condition: destroyed (model-predicted, p_destroyed = 0.87)\nAgreement with reference label: agrees (reference label: destroyed)\nMechanism consistent with: fire\nHazard context: MMI 8.4, flags fire=1, tsunami=0, slope_failure=0\nEvidence basis: multi\nRecommended next-step: field inspection\nClassifier limits: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.",
+ "finish_reason": "stop",
+ "response": {
+  "choices": [
+   {
+    "finish_reason": "stop",
+    "index": 0,
+    "message": {
+     "content": "Building reference: 20230303-49284-13461-s-6493\nLocation: 石川県、輪島市、河井町上本町, 37.39573, 136.90121\nPredicted condition: destroyed (model-predicted, p_destroyed = 0.87)\nAgreement with reference label: agrees (reference label: destroyed)\nMechanism consistent with: fire\nHazard context: MMI 8.4, flags fire=1, tsunami=0, slope_failure=0\nEvidence basis: multi\nRecommended next-step: field inspection\nClassifier limits: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.",
+     "extra_content": {
+      "google": {
+       "thought_signature": "EqQBCqEBAVjVB3vg8gyHyVh1aT139dI+Zs0f6AOmRF9d5MOmSVx9ziik1/SpgEfuK+5Q1Ps4Be16AnaElMCfxoWCEvo9QcigQ/8JT561YTEBiyWjNQ4weZWmplrjmEpNFCFOT/B2XH+CHi5SrtysVDzTFPOSJaQV/zwd48KAI+yZsIMTJMV5H857iTmSDbRLkMDJu8xfiXJLZOE178T+mN26XsOFnb0="
+      }
+     },
+     "role": "assistant"
+    }
+   }
+  ],
+  "created": 1798050024,
+  "id": "5xAsa5DSLoHuxs0P8ueyIQ",
+  "model": "gemini-2.5-flash",
+  "object": "chat.completion",
+  "usage": {
+   "completion_tokens": 223,
+   "prompt_tokens": 969,
+   "total_tokens": 1192
+  }
+ }
+}

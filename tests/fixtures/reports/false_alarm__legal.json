@@ -1,0 +1,41 @@
+{
+ "case": "false_alarm",
+ "audience": "legal",
+ "prompt_sha256": "70c45e136d1723115250c40758131b5460686808d70ca1e98c7dbecf7d3e69b1",
+ "model": "gemini-2.5-flash",
+ "settings": {
+  "temperature": 0.0,
+  "max_tokens": 2048,
+  "reasoning_effort": "none"
+ },
+ "recorded_utc": "2026-12-23T18:20:32+00:00",
+ "user": "TARGET BUILDING\n  s_fid:             20230303-49281-13461-s-8774\n  municipality:      石川県、輪島市、鳳至町日吉山\n  centroid:          lat 37.39945, lon 136.89524\n  evidence conf:     multi\n  GSI hazards:       fire=0, tsunami=0, slope_failure=0\n  USGS MMI:          8.4\n\nPRE-COMPUTED (use as given)\n  predicted condition: destroyed (model-predicted, p_destroyed = 0.50)\n  reference label:     survived\n  agreement:           DISAGREES (reference label: survived)\n  J-PIC line:          model-predicted 全損 (total loss); not a determination\n  primary peril:       seismic\n  secondary peril:     none indicated\n  next action:         field inspection\n\nCLASSIFIER LIMITS\n  destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.\n\nSOURCES\n  condition:       SiteLens classifier (MobileNetV2), weights sha256 a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba\n  reference label: Vescovo et al. 2025, Noto Peninsula building damage, image interpretation;\n                   F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208;\n                   CC-BY 4.0, DOI 10.5281/zenodo.11055711\n  imagery:         GSI post-event orthophoto, layer 20240102noto_wazimanaka_0111do, zoom 18\n  hazard zones:    GSI post-event hazard layer\n  shake intensity: USGS ShakeMap",
+ "answer": "Building reference: 20230303-49281-13461-s-8774 (source: Vescovo et al. 2025)\nLocation: 石川県、輪島市、鳳至町日吉山, 37.39945, 136.89524 (source: building polygon centroid)\nPredicted condition: destroyed (model-predicted, p_destroyed = 0.50) (source: SiteLens classifier)\nReference label: survived (source: Vescovo et al. 2025, image interpretation)\nAgreement with reference label: DISAGREES (reference label: survived)\nHazard context: fire=0, tsunami=0, slope_failure=0, MMI 8.4 (sources: GSI hazard layer; USGS ShakeMap)\nStatement classes used: predicted, observed, inferred, attributed\nLimitations:\n- The condition of the building is a model prediction, not an observation or a determination (source: SiteLens classifier).\n- Model and reference label disagree (sources: SiteLens classifier; Vescovo et al. 2025).\n- Classifier limits: destroyed-class recall is 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops, and most destroyed buildings outside the fire zone are predicted to have survived (source: SiteLens classifier).\n- MMI is a ShakeMap pixel value, not an instrument reading at the building (source: USGS ShakeMap).",
+ "finish_reason": "stop",
+ "response": {
+  "choices": [
+   {
+    "finish_reason": "stop",
+    "index": 0,
+    "message": {
+     "content": "Building reference: 20230303-49281-13461-s-8774 (source: Vescovo et al. 2025)\nLocation: 石川県、輪島市、鳳至町日吉山, 37.39945, 136.89524 (source: building polygon centroid)\nPredicted condition: destroyed (model-predicted, p_destroyed = 0.50) (source: SiteLens classifier)\nReference label: survived (source: Vescovo et al. 2025, image interpretation)\nAgreement with reference label: DISAGREES (reference label: survived)\nHazard context: fire=0, tsunami=0, slope_failure=0, MMI 8.4 (sources: GSI hazard layer; USGS ShakeMap)\nStatement classes used: predicted, observed, inferred, attributed\nLimitations:\n- The condition of the building is a model prediction, not an observation or a determination (source: SiteLens classifier).\n- Model and reference label disagree (sources: SiteLens classifier; Vescovo et al. 2025).\n- Classifier limits: destroyed-class recall is 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops, and most destroyed buildings outside the fire zone are predicted to have survived (source: SiteLens classifier).\n- MMI is a ShakeMap pixel value, not an instrument reading at the building (source: USGS ShakeMap).",
+     "extra_content": {
+      "google": {
+       "thought_signature": "EqMBCqABAVjVB3uaNfp0P0LPKcieVfcbwxEdAyZmhZT0Rygiw69qul2NwsWD7iN3wBqp8Pkxskpjb9YttvdcjrvM1HYn8GBIovYCxmajT3MNUQ3w5an/D85ybk8UL1mNiqNbRIgfuMgy2MS9l7zUEtGQ2V9hbTM0FvjBESwP8MqqsWe5IGzCHEC3fXzigxulww6eoUcg/rrfzUWU0s0VJkQuLfUjAA=="
+      }
+     },
+     "role": "assistant"
+    }
+   }
+  ],
+  "created": 1798050032,
+  "id": "7xAsa5jaB5HOvdIPucmhwAQ",
+  "model": "gemini-2.5-flash",
+  "object": "chat.completion",
+  "usage": {
+   "completion_tokens": 370,
+   "prompt_tokens": 1114,
+   "total_tokens": 1484
+  }
+ }
+}
