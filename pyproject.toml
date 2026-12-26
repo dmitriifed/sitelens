@@ -1,6 +1,6 @@
 [project]
 name = "sitelens"
-version = "1.0.0"
+version = "1.1.0"
 description = "Per-building damage assessment from post-event aerial imagery"
 readme = "README.md"
 license = "MIT"
