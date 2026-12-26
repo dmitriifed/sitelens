@@ -30,6 +30,7 @@ from sitelens.llm import BASE_URL, chat_with_tools
 from sitelens.report import CLEARANCE_PHRASES, _NEGATION, _SENTENCE, unsupported_numbers
 from sitelens.tools import TOOLS
 
+MODEL = "gemini-3.8-flash"  # the model of the reported run of 26 Dec 2026 (tests/fixtures/agent_table.json)
 MAX_TOOL_CALLS = 12
 MAX_CORRECTIONS = 1
 
@@ -151,7 +152,8 @@ def _as_decimal(match: re.Match) -> str:
 def run_agent(task: str, toolbox, chat, *, max_tool_calls: int = MAX_TOOL_CALLS) -> dict:
     """Answer one task with the tools. Returns the answer, its status
     ("answered", "failed_checks" or "tool_limit"), the checks, every tool call
-    with its result, the escalation list, and the whole conversation."""
+    with its result, each report written (as checked, not as the answer words
+    it), the escalation list, and the whole conversation."""
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task}]
     known = [task]
     calls_made: list[dict] = []
@@ -210,6 +212,14 @@ def _result(status, answer, checks, calls_made, answers, toolbox, messages) -> d
         "checks": checks,
         "answers": answers,
         "tool_calls": calls_made,
+        # Each report the run wrote, as write_report returned it. The model may
+        # re-word a report in its answer (in the reported run of 26 Dec it did,
+        # and once dropped the classifier's limits); these are the texts that
+        # were checked, for the caller to show as written.
+        "reports": [
+            {key: call["result"][key] for key in ("fid", "audience", "answer", "failed_checks")}
+            for call in calls_made if call["name"] == "write_report" and "error" not in call["result"]
+        ],
         "escalations": {str(fid): reasons for fid, reasons in sorted(toolbox.escalations.items())},
         "messages": messages,
     }

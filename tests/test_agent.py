@@ -140,6 +140,19 @@ def test_the_tool_call_limit_holds(toolbox):
     assert "limit of 12 tool calls" in out["tool_calls"][-1]["result"]["error"]
 
 
+def test_the_result_carries_each_report_as_write_report_returned_it(toolbox):
+    toolbox.complete = lambda system, user, temperature, max_tokens: "Predicted condition: destroyed"
+    chat = Scripted(say(calls=[tool_call("c1", "write_report", fid=74869, audience="legal"),
+                               tool_call("c2", "write_report", fid=90, audience="legal")]),
+                    say("The legal report on building 74869 failed its checks, so the building is escalated."))
+    out = run_agent("Write a legal report for building 74869.", toolbox, chat)
+    written, refused = (c["result"] for c in out["tool_calls"])
+    assert "error" in refused and out["status"] == "answered"
+    assert out["reports"] == [{"fid": 74869, "audience": "legal", "answer": "Predicted condition: destroyed",
+                               "failed_checks": written["failed_checks"]}]
+    assert written["failed_checks"] and out["escalations"]["74869"][-1].startswith("its legal report failed: ")
+
+
 def test_escalations_come_back_with_the_result(toolbox):
     chat = Scripted(say(calls=[tool_call("c1", "escalate_to_human", fids=[65266], reason="inspector asked")]),
                     say("Building 65266 is on the escalation list."))
