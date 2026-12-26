@@ -52,7 +52,7 @@ The demonstration target is the Wajima Asaichi morning market district. On 1 Jan
 - [x] Layer-1: Per-building crop extractor (`pipeline/extract_crops.py`), 1,967 crops with provenance
 - [x] Layer-1: MobileNetV2 damage classifier (`model/train.py`)
 - [x] Layer-1: Held-out evaluation (`model/evaluate.py`), destroyed F1 0.79, macro F1 0.87, ROC-AUC 0.92
-- [x] Layer-2: Audience-specific inspection report generator (requests name gemini-2.5-flash, which Google has routed to gemini-3.5-flash-lite since 1 Dec 2026)
+- [x] Layer-2: Audience-specific inspection report generator (worded by gemini-3.5-flash-lite: `sitelens report` requests it by name, and the demo's requests for gemini-2.5-flash have been routed to it by Google since 1 Dec 2026)
 - [x] Layer-3: Interactive demo, live on Streamlit Community Cloud
 
 ## Architecture
@@ -107,9 +107,10 @@ seismic-damaged buildings into a multi-cause attribution case.
 - **Report generation** - peril attribution computed deterministically in the
   pipeline, not by the LLM. A Gemini model translates a single canonical
   record into insurance, structural-engineering, and legal registers, and also
-  produces the cross-assessment summary. The demo and `sitelens report` request
-  gemini-2.5-flash; since 1 Dec 2026 Google routes those requests to
-  gemini-3.5-flash-lite, and each response still names gemini-2.5-flash. In
+  produces the cross-assessment summary. The demo requests gemini-2.5-flash;
+  since 1 Dec 2026 Google routes those requests to gemini-3.5-flash-lite, and
+  each response still names gemini-2.5-flash. Since v1.1 `sitelens report`
+  requests gemini-3.5-flash-lite by name. In
   `sitelens.report` the condition is the model's prediction, never a
   determination: a building predicted to have survived is not cleared. Twelve
   recorded answers (four buildings, three audiences; requested as
@@ -239,9 +240,7 @@ export SITELENS_FOOTPRINTS=path/to/the.gpkg SITELENS_WEIGHTS=model/weights/mobil
 
 # every building in the bounding box, one JSON record each
 uv run --locked --extra cpu sitelens assess --bbox 136.895 37.394 136.903 37.399 --out result.json
-# one report for one building: one Gemini call, needs GEMINI_API_KEY. It
-# requests gemini-2.5-flash, which Google has routed to gemini-3.5-flash-lite
-# since 1 Dec 2026; naming that model directly is a Step 2 item.
+# one report for one building: one call to gemini-3.5-flash-lite, needs GEMINI_API_KEY
 uv run --locked --extra cpu sitelens report result.json --fid 74869 --audience legal
 # the API: GET /health, POST /assess {"bbox": [...]}
 uv run --locked --extra cpu --extra api uvicorn --factory sitelens.api:app_from_env

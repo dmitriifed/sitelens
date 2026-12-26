@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from sitelens.llm import MODEL, ModelNotFound
+from sitelens.llm import ModelNotFound
 from sitelens.report import AUDIENCES, case_text, prompt_sha256
 
 ROOT = Path(__file__).parents[1]
@@ -40,7 +40,10 @@ def test_one_test_split_building_per_cell(cases):
 def test_the_committed_requests_are_what_report_sends_today(cases):
     """Fails when a prompt or the case text is edited, until the cases are regenerated and re-recorded."""
     records = {c["case"]: c["record"] for c in cases["cases"]}
-    assert cases["model"] == MODEL and cases["reasoning_effort"] == "none"
+    # The model name and the reasoning setting are those the 12 answers were recorded
+    # with on 23 Dec 2026. They do not follow the default of sitelens.llm, which changed
+    # at v1.1: the recordings stay tied to the requests they were made with.
+    assert (cases["model"], cases["reasoning_effort"]) == ("gemini-2.5-flash", "none")
     assert len(cases["requests"]) == 12
     for request in cases["requests"]:
         assert request["prompt_sha256"] == prompt_sha256(request["audience"]), request["file"]
@@ -51,11 +54,12 @@ def test_the_committed_requests_are_what_report_sends_today(cases):
 def fake_call(answer=lambda system, user: "the answer", fail_at=None, error=None):
     calls = []
 
-    def chat_completion(system, user, temperature, max_tokens, *, api_key, model):
+    def chat_completion(system, user, temperature, max_tokens, *, api_key, model, reasoning_effort):
         calls.append(user)
         if fail_at is not None and len(calls) == fail_at:
             raise error
-        body = {"model": model, "temperature": temperature, "max_tokens": max_tokens, "reasoning_effort": "none"}
+        body = {"model": model, "temperature": temperature, "max_tokens": max_tokens,
+                "reasoning_effort": reasoning_effort}
         return body, {"choices": [{"message": {"content": answer(system, user)}, "finish_reason": "stop"}],
                       "model": model, "usage": {"completion_tokens": 3}}
 
@@ -76,7 +80,8 @@ def test_one_file_per_answer_and_no_re_rolls(monkeypatch, tmp_path, cases):
     files = sorted(p.name for p in tmp_path.iterdir())
     assert files == sorted(r["file"] for r in cases["requests"]) and len(calls) == 12
     recording = json.loads((tmp_path / cases["requests"][0]["file"]).read_text(encoding="utf-8"))
-    assert recording["answer"] == "the answer" and recording["model"] == MODEL
+    # The script sends the cases file's model and reasoning setting, not today's defaults.
+    assert recording["answer"] == "the answer" and recording["model"] == cases["model"] == "gemini-2.5-flash"
     assert recording["user"] == cases["requests"][0]["user"]
     assert recording["settings"] == {"temperature": 0.2, "max_tokens": 2048, "reasoning_effort": "none"}
     assert recording["recorded_utc"].endswith("+00:00")

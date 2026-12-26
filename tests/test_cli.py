@@ -94,7 +94,7 @@ def test_report_writes_one_report_with_its_checks(monkeypatch, tmp_path):
     assert status == 0
     assert written["answer"] == GOOD_LEGAL and written["audience"] == "legal"
     assert written["checks"] and all(written["checks"].values())
-    assert written["model"] == "gemini-2.5-flash" and keys == [("test-key-0000", "gemini-2.5-flash")]
+    assert written["model"] == "gemini-3.5-flash-lite" and keys == [("test-key-0000", "gemini-3.5-flash-lite")]
     assert "test-key-0000" not in text
 
 
@@ -116,6 +116,36 @@ def test_report_needs_a_key_and_a_scored_building(monkeypatch, tmp_path, capsys)
     with pytest.raises(SystemExit):
         cli.main(["report", str(saved), "--fid", "1", "--audience", "legal"])
     assert "no scored building with fid 1" in capsys.readouterr().err
+
+
+def test_report_sends_the_default_request_to_googles_endpoint(monkeypatch, tmp_path):
+    """The whole command down to the HTTP call: one request, to the model the README names."""
+    saved = tmp_path / "result.json"
+    saved.write_text(json.dumps(RESULT), encoding="utf-8")
+    posts = []
+
+    class Session:
+        def post(self, url, json, headers, timeout):
+            posts.append({"url": url, "json": json, "bearer": headers["Authorization"] == "Bearer test-key-0000"})
+
+            class Answer:
+                status_code = 200
+
+                @staticmethod
+                def json():
+                    return {"choices": [{"message": {"role": "assistant", "content": GOOD_LEGAL}}]}
+
+            return Answer
+
+    monkeypatch.setattr("sitelens.llm.requests.Session", Session)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-0000")
+    out = tmp_path / "report.json"
+    assert cli.main(["report", str(saved), "--fid", "74869", "--audience", "legal", "--out", str(out)]) == 0
+    (post,) = posts
+    assert post["url"] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" and post["bearer"]
+    assert {k: v for k, v in post["json"].items() if k != "messages"} == {
+        "model": "gemini-3.5-flash-lite", "temperature": 0.0, "max_tokens": 2048}
+    assert [m["role"] for m in post["json"]["messages"]] == ["system", "user"]
 
 
 # -- sitelens agent, on the recorded runs of 26 Dec and on scripted answers ----------
@@ -199,7 +229,7 @@ def test_agent_writes_the_whole_result_without_the_key(monkeypatch, tmp_path, ca
     saved = json.loads(out.read_text(encoding="utf-8"))
     assert status == 0 and saved["status"] == "answered" and saved["messages"] == run["result"]["messages"]
     assert saved["reports"] == [{"fid": 74869, "audience": "engineering", "answer": checked_report(run), "failed_checks": []}]
-    assert (saved["model"], saved["report_model"]) == ("gemini-3.8-flash", "gemini-2.5-flash")
+    assert (saved["model"], saved["report_model"]) == ("gemini-3.8-flash", "gemini-3.5-flash-lite")
     assert AGENT_KEY not in out.read_text(encoding="utf-8")
     assert seen["toolbox"]["footprints"] == "f.gpkg" and seen["toolbox"]["weights"] == "w.pt"
 

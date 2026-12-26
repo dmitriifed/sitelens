@@ -59,9 +59,11 @@ def main():
             continue
         system = AUDIENCES[request["audience"]]["system"]
         try:
+            # The model and the reasoning setting are those of the cases file, not
+            # today's defaults: a recording is made with the request that is committed.
             body, response = chat_completion(
                 system, request["user"], request["temperature"], request["max_tokens"],
-                api_key=key, model=cases["model"],
+                api_key=key, model=cases["model"], reasoning_effort=cases["reasoning_effort"],
             )
         except ModelNotFound as error:
             print(f"stopped: {error}", file=sys.stderr)

@@ -8,17 +8,24 @@ compatibility layer beta.
 
 The request follows Google's page on OpenAI compatibility
 (https://ai.google.dev/gemini-api/docs/openai, read on 22 Dec 2026): base URL
-and Bearer key as below, and reasoning_effort "none", which turns thinking off
-for 2.5 models. The page does not mention temperature or max_tokens; they are
-the standard chat-completions fields, and the full response is returned so
-that a caller can keep it.
+and Bearer key as below. The page does not mention temperature or max_tokens;
+they are the standard chat-completions fields, and the full response is
+returned so that a caller can keep it.
+
+The default model for reports is gemini-3.5-flash-lite, with no
+reasoning_effort sent: the request DF made at 23:53 UTC on 23 Dec 2026, which
+answered with no failed check (tests/fixtures/agent_runs/report_default.json). Until v1.1
+the default was gemini-2.5-flash with reasoning_effort "none"; Google has
+routed that name to gemini-3.5-flash-lite since 1 Dec 2026, and documents
+"none" for 2.5 models only. The 12 report recordings of 23 Dec were made with
+the old pair and keep it (tests/fixtures/report_cases.json).
 """
 
 import requests
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-MODEL = "gemini-2.5-flash"
-REASONING_EFFORT = "none"
+MODEL = "gemini-3.5-flash-lite"
+REASONING_EFFORT = None  # not sent by default; pass a value to send one
 TIMEOUT_S = 120
 
 

@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 import requests
 
@@ -5,6 +8,7 @@ from sitelens import llm
 from sitelens.llm import ModelNotFound, chat_completion, chat_with_tools, make_complete
 from sitelens.report import report
 
+FIXTURES = Path(__file__).parent / "fixtures"
 KEY = "test-key-0000"
 
 
@@ -18,7 +22,7 @@ class Response:
 
 def answer(content="Building reference: x", **extra):
     return {"choices": [{"message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
-            "model": "gemini-2.5-flash"} | extra
+            "model": "gemini-3.5-flash-lite"} | extra
 
 
 class FakeSession:
@@ -40,15 +44,32 @@ def test_the_request_follows_googles_openai_page():
     (call,) = session.calls
     assert call["url"] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
     assert call["headers"] == {"Authorization": f"Bearer {KEY}", "Content-Type": "application/json"}
+    # The default since v1.1: the model named as it is served, and no reasoning_effort,
+    # which is the request of tests/fixtures/agent_runs/report_default.json.
     assert call["json"] == body == {
-        "model": "gemini-2.5-flash",
+        "model": "gemini-3.5-flash-lite",
         "messages": [{"role": "system", "content": "sys"}, {"role": "user", "content": "user"}],
         "temperature": 0.2,
         "max_tokens": 2048,
-        "reasoning_effort": "none",
     }
     assert call["timeout"] == llm.TIMEOUT_S
     assert data == answer()
+
+
+def test_the_default_request_is_the_one_that_was_called():
+    """A default nobody has called is a claim: DF called this one at 23:53 UTC on 23 Dec 2026."""
+    recorded = json.loads((FIXTURES / "agent_runs" / "report_default.json").read_text(encoding="utf-8"))
+    body, _ = chat_completion("sys", "user", 0.2, 2048, api_key=KEY, session=FakeSession())
+    assert {k: v for k, v in body.items() if k != "messages"} == recorded["sent"]
+    assert recorded["response"]["model"] == llm.MODEL and all(recorded["checks"].values())
+
+
+def test_the_request_of_the_12_recordings_can_still_be_sent():
+    """Until v1.1 the default was gemini-2.5-flash with reasoning_effort "none"."""
+    cases = json.loads((FIXTURES / "report_cases.json").read_text(encoding="utf-8"))
+    body, _ = chat_completion("sys", "user", 0.2, 2048, api_key=KEY, model=cases["model"],
+                              reasoning_effort=cases["reasoning_effort"], session=FakeSession())
+    assert (body["model"], body["reasoning_effort"]) == ("gemini-2.5-flash", "none")
 
 
 def test_make_complete_returns_the_text_and_plugs_into_report():
@@ -61,8 +82,8 @@ def test_make_complete_returns_the_text_and_plugs_into_report():
 
 
 def test_a_404_says_the_model_is_not_served():
-    session = FakeSession(Response(404, text="models/gemini-2.5-flash is not found"))
-    with pytest.raises(ModelNotFound, match="gemini-2.5-flash"):
+    session = FakeSession(Response(404, text="the model is not found"))
+    with pytest.raises(ModelNotFound, match="404 for model gemini-3.5-flash-lite"):
         chat_completion("s", "u", 0.0, 10, api_key=KEY, session=session)
 
 
