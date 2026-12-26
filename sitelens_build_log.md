@@ -1220,17 +1220,73 @@ reported run. Next action: DF's development run.
 **State at the end of the entry.** Tagged: nothing new. Half-done: the
 reported run. Next action: DF's reported run.
 
+## 27. 2026-12-26: the reported run of the agent
+
+- **The run.** DF ran the 20 reported tasks once on 26 Dec, from 17:56:45 to
+  18:01:30 UTC, on `gemini-3.8-flash`, with no temperature and no
+  `reasoning_effort` sent: 60 model turns, 41 tool calls (at most 4 in a
+  task), 92,783 tokens in and 5,049 out, about $0.09 at the list prices read
+  on 24 Dec. The task rules and the loop's checks were committed at 17:43:30
+  UTC (7806a14), before the run. No task was rerun. The runs are in
+  `tests/fixtures/agent_runs/reported/` and replay offline to the same
+  conversations and grades.
+- **By the rules: 20 of 20 passed at the first answer.** No correction was
+  needed, and no check failed a correct answer.
+- **By reading.** All 20 answers were read against their tool results after
+  the run, and the 19 building-and-probability pairs in them were compared
+  with the assessment by code. No fact in any answer is wrong. Reading found
+  one fault the rules do not cover: **the three report answers are not the
+  reports that were checked.** The agent re-worded what `write_report`
+  returned. In R07 one checked field lost a word ("model-predicted" became
+  "model prediction"); in R08 the agreement line was replaced by a line under
+  another label; in R20 **the classifier's limits line is missing** from the
+  engineering report shown, and the report's 0.87 became 0.8741. Every report
+  must carry the limits (22 Dec, requirement A). The loop asks for them only on
+  a list or a predicted survivor, and 74869 is predicted destroyed; R20's rule
+  asks only for the next action. So `write_report`'s checks vouch for the
+  report as written, not for the text the reader sees.
+- **Smaller things reading found:** R15's counts of precedents (3 destroyed, 2
+  survived) are the agent's own and correct, but the number check passed them
+  only because those digits occur elsewhere in the tool results; R14 and R02
+  give the escalation counts by rule without saying that a building can meet
+  several (181, 77 and 5 add to more than 226); R07 names the failed check
+  without saying what it means.
+- **What was not done.** No task was rerun and no check was added to the loop
+  after the run. A new check in the loop, or a changed tool result, changes
+  the conversations, and the recorded runs would no longer replay; either
+  needs a new recorded run.
+- **The published table** is `tests/fixtures/agent_table.json`: each task's
+  outcome, the run's facts, and what reading found, with the words quoted.
+  `tests/test_agent_runs.py` fails if a row differs from what grading the
+  recording gives, if a quoted phrase is not in the recorded answer, or if a
+  phrase given as absent is in it. Eight mutations of the table were tried in
+  memory; each was caught.
+- **What the table does not show:** one run, one model, 20 tasks over one
+  area, written by the same hands as the rules; the report tasks used recorded
+  reports. A pass says the answer met its rule and the loop's checks, not that
+  the classifier is right about a building.
+- **Closed:** the escalation band 0.42 to 0.57 is in code since e4005a3
+  (`assess_area`), which closes that open item.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
+Next action: `sitelens agent` on the command line, which prints each checked
+report as the code wrote it, beside the model's answer.
+
 ## Open items
 
-None is to be done before the v1.0 tag. Each is listed with its step.
+Each is listed with its step.
 
-- Step 2: the default model of `sitelens.llm` from `gemini-2.5-flash`, which
-  Google has routed to `gemini-3.5-flash-lite` since 1 Dec 2026 (section 23),
-  to a model named as it is served; `reasoning_effort` as a parameter, since
-  "none" is documented for 2.5 models only.
-- Step 2: the band where a sub-pixel move flips the label (published
-  probability 0.42 to 0.57) as the first measured definition of low confidence
-  for `escalate_to_human`.
+- v1.1: `sitelens agent` prints each checked report as written, so that the
+  reader does not depend on the model's wording of it (section 27).
+- v1.1, with DF's yes for the README line: the default model of `sitelens.llm`
+  from `gemini-2.5-flash`, which Google has routed to `gemini-3.5-flash-lite`
+  since 1 Dec 2026 (section 23), to `gemini-3.5-flash-lite`, which answered
+  DF's check call of 24 Dec with no failed check.
+- The next recorded run of the agent (each changes the conversations, so it
+  cannot be checked on the runs of 26 Dec): a loop check that a report is
+  passed on as written; `assess_area`'s summary saying that a building can
+  meet several escalation rules; small whole numbers that the agent derives,
+  which the number check cannot verify.
 - Step 3, with the host decision: the demo's requirements list names the
   PyTorch CPU index as an extra index, which gives it 2022-era `requests` and
   `urllib3` (section 15); the next regeneration of `app/requirements.txt` is
