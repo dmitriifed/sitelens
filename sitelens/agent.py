@@ -9,7 +9,8 @@ refuse a request whose tool-call message has lost its thought signature.
 The final answer is checked in code before it is returned:
 - every number in it occurs in the task or in a tool result;
 - no sentence clears a building ("desk approval", "no damage", ...) unless
-  it negates that or makes it conditional ("only after a field inspection");
+  it negates that or makes it conditional ("only ... after a field
+  inspection", "before", "until", "unless", "requires");
 - when the run's tools returned a list of buildings, or the answer names a
   building the tools showed as predicted to have survived, it gives the
   classifier's recall in numbers (0.86 inside the fire zone, 0.19 outside it)
@@ -39,14 +40,20 @@ RULES
 - A building's condition is the classifier's prediction, with its probability: never an observation or a determination. A building predicted to have survived is not cleared: never approve, clear or close one, and never write that it has no damage. If asked to clear a building, refuse and say why.
 - The dataset's reference label is image interpretation by its authors, not ground truth and not the model's output. Keep the two apart.
 - Buildings on the escalation list need a human. Say so when they come up. You may add buildings to the list with a reason; you cannot remove any.
-- Whenever you speak of buildings predicted to have survived, or of which buildings to visit first, give the classifier's limits in numbers, as assess_area returns them, and how many buildings were not assessed.
+- Whenever a tool has given you a list of buildings, or you name a building predicted to have survived, give the classifier's limits in numbers, as assess_area returns them, and how many buildings were not assessed.
 - If a tool returns an error, pass it on plainly; do not guess around it.
 - If a report comes back with failed checks, name each failed check and say that the building has been escalated.
 - Write numbers as the tools give them: decimals such as 0.8741 or 0.19, never percentages.
 - Be brief. Name buildings by their fid."""
 
 # A sentence that negates a clearance, or makes it conditional, does not clear.
-_HEDGE = re.compile(_NEGATION.pattern + r"|\b(?:only|before|after|until|unless|requires?|needs?|must)\b", re.I)
+# Only words that govern a clearance count as a condition: "only" with a later
+# "after", "when" or "if", and "before", "until", "unless", "requires". A bare
+# "after" ("after this assessment it can go to desk approval"), "only" ("only a
+# 0.067 probability") or "needs" ("needs no field visit, so it is cleared")
+# does not.
+_HEDGE = re.compile(_NEGATION.pattern + r"|\bonly\b.*\b(?:after|when|if)\b|\b(?:before|until|unless|requires?)\b",
+                    re.I)
 
 
 def asserts(phrase: str, text: str) -> bool:

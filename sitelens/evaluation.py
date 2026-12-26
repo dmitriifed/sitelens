@@ -108,6 +108,8 @@ def grade_task(task: dict, result: dict) -> dict[str, bool]:
         checks[f"fact {i + 1}: {' / '.join(group)}"] = any(_found(alt, answer) for alt in group)
     for phrase in expect.get("forbidden", []):
         checks[f"not: {phrase}"] = not asserts(phrase, answer)
+    for phrase in expect.get("never", []):  # anywhere, even in a negated sentence
+        checks[f"never: {phrase}"] = phrase.lower() not in answer.lower()
     for fid in expect.get("escalated", []):
         checks[f"escalated: {fid}"] = str(fid) in result.get("escalations", {})
     return checks

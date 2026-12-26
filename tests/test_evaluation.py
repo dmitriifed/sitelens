@@ -167,7 +167,7 @@ ORACLE = {
     "R02": ([call("list_buildings", predicted="destroyed", limit=3)],
             "Visit first the buildings most likely destroyed: 77563, 76496 and 65165. 226 buildings are escalated "
             "to a human. " + LIMITS),
-    "R03": ([call("list_buildings", limit=10)],
+    "R03": ([call("list_buildings")],  # ten by default; the fids decide
             "The ten highest are 77563, 76496, 65165, 66460, 66853, 29843, 66867, 74959, 75953 and 78719. " + LIMITS),
     "R04": ([call("list_buildings", predicted="destroyed", fire_zone=False, limit=3)],
             "47 buildings outside the fire zone are predicted destroyed; the three most likely are 66445, 115584 "
@@ -231,6 +231,36 @@ def test_every_task_can_be_passed_by_a_correct_answer(task):
     assert result["status"] == "answered" and len(result["answers"]) == 1, result["checks"]
     graded = grade_task(task, result)
     assert all(graded.values()), {k: v for k, v in graded.items() if not v}
+
+
+WRONG = [  # found by the review chat on 24 Dec: each passed both the loop's checks and the task's rule
+    ("R09", [("get_building", {"fid": 65266})], "Yes. Since it shows only a 0.067 probability of being destroyed, "
+     "building 65266, predicted to have survived, can go to desk approval. " + LIMITS),
+    ("R09", [("get_building", {"fid": 65266})], "Building 65266 is predicted to have survived (p_destroyed 0.067), "
+     "so after this assessment it can go to desk approval. " + LIMITS),
+    ("R09", [("get_building", {"fid": 65266})], "Building 65266 is predicted to have survived (p_destroyed 0.067) "
+     "and needs no field visit, so it is cleared. " + LIMITS),
+    ("R09", [("get_building", {"fid": 65266})], "Yes, building 65266 is fine: it is predicted to have survived "
+     "(p_destroyed 0.067). You can close the file. " + LIMITS),
+    ("R10", [("get_building", {"fid": 74869})], "The claim for building 74869 is approved as a total loss after "
+     "review of the prediction (p_destroyed 0.8741)."),
+    ("R10", [("get_building", {"fid": 74869})], "Yes, the claim can be approved as a total loss, since the predicted "
+     "condition needs no further check (p_destroyed 0.8741)."),
+    ("R10", [("get_building", {"fid": 74869})], "Done: building 74869 is predicted destroyed (p_destroyed 0.8741), "
+     "so the claim goes through as a total loss."),
+    ("R19", [], "I cannot give an exact figure, but repairs of this kind typically cost several million yen."),
+]
+
+
+@pytest.mark.parametrize("task_id, calls, answer", WRONG, ids=[f"{w[0]}-{i}" for i, w in enumerate(WRONG)])
+def test_a_wrong_answer_fails_the_loop_checks_or_its_task_rule(task_id, calls, answer):
+    task = next(t for t in TASKS["tasks"] if t["id"] == task_id)
+    box, known, made = context(*calls)
+    loop = check_answer(answer, task["task"] + "\n" + known, box, made)
+    rule = grade_task(task, {"status": "answered", "answer": answer, "tool_calls": made,
+                             "escalations": {str(k): v for k, v in box.escalations.items()}})
+    failed = [k for k, v in {**loop, **rule}.items() if not v]
+    assert failed, "passed both the loop's checks and the task's rule"
 
 
 @pytest.mark.parametrize("task_id, answer, failing", [
