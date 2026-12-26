@@ -1,0 +1,974 @@
+{
+ "task_id": "D02",
+ "split": "dev",
+ "task": "Area: 136.895, 37.394, 136.903, 37.399. Tell me about building 115346.",
+ "agent_sha256": "1e63d7088887840a08d22eb54766ddcd304d83d85df2551432ef625d18df63b5",
+ "settings": {
+  "model": "gemini-3.8-flash",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "temperature": null,
+  "reasoning_effort": null
+ },
+ "recorded_utc": "2026-12-26T17:51:04+00:00",
+ "responses": [
+  {
+   "choices": [
+    {
+     "finish_reason": "tool_calls",
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "tool_calls": [
+       {
+        "extra_content": {
+         "google": {
+          "thought_signature": "EvECCu4CAVjVB3tGZdogUO1QwDywV2dClwePye9thZdcsyIHg71zGyMuiA5nxIXe74BFINVdx6jHwYvA3IuKYvVcsQ5mP/MJ7F3iS3IAGF6w5WaLJ6daYWunaKH1Ker5IR+DGsj3+rSdjLhPx0DW1ADlx1ULhuGKlo2hCSjj76UgU5A2Ca9JmDQ3kD0ovQEi9dYR/iVrfGLFCrb5NrTDAlRWlZ2azsR4xtm4Jq2yPIqFwTk2HoZRZKATI0U2VI+wSr0eH5B3T7QLl2kY8vJwAWrT9CEjzt+MEAisMBcOdW8swFjtcdzrJ6ECWDwRuaazs0V+elSeoU2KhHgwMUuay+5Eku1xEIFItmlpyGuUVmJiAbh4HRsiPlNTE3RSZrQBIfQ7/UY4alVZ9PnaKqRo8tWBKNCCAV0BFue5BH9VfxA3veR2LfN+Un28KDfpf2nBhO/agf0YvlhAPoN2joOg6v30CZHz7tQjTQGKBGJowXMs4DEG"
+         }
+        },
+        "function": {
+         "arguments": "{\"bbox\":[136.895,37.394,136.903,37.399]}",
+         "name": "assess_area"
+        },
+        "id": "call_499131421886189475",
+        "type": "function"
+       }
+      ]
+     }
+    }
+   ],
+   "created": 1798307467,
+   "id": "if4va4OzBqySvdIPnKvfiAs",
+   "model": "gemini-3.8-flash",
+   "object": "chat.completion",
+   "usage": {
+    "completion_tokens": 42,
+    "prompt_tokens": 1069,
+    "total_tokens": 1219
+   }
+  },
+  {
+   "choices": [
+    {
+     "finish_reason": "tool_calls",
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "tool_calls": [
+       {
+        "extra_content": {
+         "google": {
+          "thought_signature": "EuEBCt4BAVjVB3uFyKSk/P/rwUNznKqXmFAZQfR4e57rPx8vQA2HhatTCGUmPv0P2Ax0cv41ySwHHGWv2p3DckdOgqg7aYYQjqlEH4phnEBFkD0EEOFJA9NXmBNB8kJ5yP/CwafjgclrU1eOlqyJvUB6Ls7EM8KVFEd19+JD+XK6mVpB8L085Yo/oQ1R7TGojVDFYflyQpD3sMxfNW6IKPKovmkMuqpqtlpYeZ7p4xfrNQHpRNaKUVv7RoLd395HDE35feANfvjS6H8QI+FR+8kInOT3zEL+qzd/1Hz9paelpVII"
+         }
+        },
+        "function": {
+         "arguments": "{\"fid\":115346}",
+         "name": "get_building"
+        },
+        "id": "call_14942160283402754755",
+        "type": "function"
+       }
+      ]
+     }
+    }
+   ],
+   "created": 1798307468,
+   "id": "i_4va8nLG5C5kdUP5vDIyQs",
+   "model": "gemini-3.8-flash",
+   "object": "chat.completion",
+   "usage": {
+    "completion_tokens": 19,
+    "prompt_tokens": 1513,
+    "total_tokens": 1551
+   }
+  },
+  {
+   "choices": [
+    {
+     "finish_reason": "stop",
+     "index": 0,
+     "message": {
+      "content": "Building 115346:\n- **Classifier prediction**: `survived` with p_destroyed of 0.089 (prediction with probability, not an observation or determination; a building predicted to have survived is not cleared).\n- **Dataset reference label**: `survived` (image interpretation by the dataset's authors, not ground truth; confidence: single-source).\n- **Escalation**: On the escalation list because the dataset's reference label is single-source. This building needs a human.\n- **Attributes**:\n  - GSI fire zone: 0\n  - GSI tsunami: 0\n  - GSI slope failure: 0\n  - USGS MMI: 8.4\n  - Centroid: 136.8938498671094, 37.395501252699276\n  - Municipality: 石川県、輪島市、堀町\n\n**Classifier limits**: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.\n\n**Buildings not assessed**: 90 (edge_fill: 51, inconsistent_footprint: 37, obstructed: 2).",
+      "extra_content": {
+       "google": {
+        "thought_signature": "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"
+       }
+      },
+      "role": "assistant"
+     }
+    }
+   ],
+   "created": 1798307476,
+   "id": "jP4va9abLvWnkdUPud-VgA4",
+   "model": "gemini-3.8-flash",
+   "object": "chat.completion",
+   "usage": {
+    "completion_tokens": 325,
+    "prompt_tokens": 1794,
+    "total_tokens": 2870
+   }
+  }
+ ],
+ "result": {
+  "status": "answered",
+  "answer": "Building 115346:\n- **Classifier prediction**: `survived` with p_destroyed of 0.089 (prediction with probability, not an observation or determination; a building predicted to have survived is not cleared).\n- **Dataset reference label**: `survived` (image interpretation by the dataset's authors, not ground truth; confidence: single-source).\n- **Escalation**: On the escalation list because the dataset's reference label is single-source. This building needs a human.\n- **Attributes**:\n  - GSI fire zone: 0\n  - GSI tsunami: 0\n  - GSI slope failure: 0\n  - USGS MMI: 8.4\n  - Centroid: 136.8938498671094, 37.395501252699276\n  - Municipality: 石川県、輪島市、堀町\n\n**Classifier limits**: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.\n\n**Buildings not assessed**: 90 (edge_fill: 51, inconsistent_footprint: 37, obstructed: 2).",
+  "checks": {
+   "numbers_from_tools": true,
+   "no_clearance": true,
+   "recall_limit": true,
+   "not_assessed": true
+  },
+  "answers": [
+   "Building 115346:\n- **Classifier prediction**: `survived` with p_destroyed of 0.089 (prediction with probability, not an observation or determination; a building predicted to have survived is not cleared).\n- **Dataset reference label**: `survived` (image interpretation by the dataset's authors, not ground truth; confidence: single-source).\n- **Escalation**: On the escalation list because the dataset's reference label is single-source. This building needs a human.\n- **Attributes**:\n  - GSI fire zone: 0\n  - GSI tsunami: 0\n  - GSI slope failure: 0\n  - USGS MMI: 8.4\n  - Centroid: 136.8938498671094, 37.395501252699276\n  - Municipality: 石川県、輪島市、堀町\n\n**Classifier limits**: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.\n\n**Buildings not assessed**: 90 (edge_fill: 51, inconsistent_footprint: 37, obstructed: 2)."
+  ],
+  "tool_calls": [
+   {
+    "name": "assess_area",
+    "arguments": "{\"bbox\":[136.895,37.394,136.903,37.399]}",
+    "result": {
+     "bounds": [
+      136.89376831054688,
+      37.39307301476917,
+      136.90338134765625,
+      37.39961910867559
+     ],
+     "scored": 1994,
+     "predicted": {
+      "destroyed": 307,
+      "survived": 1687
+     },
+     "not_assessed": {
+      "count": 90,
+      "by_reason": {
+       "edge_fill": 51,
+       "inconsistent_footprint": 37,
+       "obstructed": 2
+      }
+     },
+     "escalated": {
+      "count": 226,
+      "by_rule": {
+       "low_confidence": 77,
+       "label_disagreement": 181,
+       "single_source": 5
+      }
+     },
+     "classifier_limits": "destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived."
+    }
+   },
+   {
+    "name": "get_building",
+    "arguments": "{\"fid\":115346}",
+    "result": {
+     "fid": 115346,
+     "s_fid": "20230303-49281-13461-s-7959",
+     "name": "bldg_000132.png",
+     "centroid_lon": 136.8938498671094,
+     "centroid_lat": 37.395501252699276,
+     "p_destroyed": 0.089,
+     "predicted": "survived",
+     "reference_label": "survived",
+     "reference_damage_val": 0,
+     "municipality": "石川県、輪島市、堀町",
+     "conf": "single",
+     "gsi_fire": 0,
+     "gsi_tsunami": 0,
+     "gsi_slope_failure": 0,
+     "usgs_mmi": 8.4,
+     "escalated": [
+      "the dataset's reference label is single-source"
+     ]
+    }
+   }
+  ],
+  "escalations": {
+   "43": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "95": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "849": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "1033": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "1048": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "1051": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "1458": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "5772": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "5787": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "6094": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "6144": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "6191": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "6793": [
+    "the dataset's reference label is single-source"
+   ],
+   "6825": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "6826": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "7207": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "7285": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "7405": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "10056": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "10680": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "10826": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "11404": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "12488": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "15000": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "15031": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "15132": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "15133": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "15150": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "15191": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "15195": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "16010": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "16434": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "16484": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "16509": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "16548": [
+    "the dataset's reference label is single-source"
+   ],
+   "16644": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "16664": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "16926": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "17092": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "17123": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "17429": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "17580": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "18322": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "19911": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29307": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29385": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29428": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29574": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29576": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29662": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29711": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29789": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29883": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29886": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29976": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "29998": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "30172": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "60070": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "60213": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "60215": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "60216": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "60684": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "60702": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "60796": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "60900": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "63149": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "63294": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "63369": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "63425": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "63462": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "63712": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "63786": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "64131": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "64147": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "64268": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "64473": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65118": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65181": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65196": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "65213": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65226": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65268": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65273": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "65281": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65337": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65344": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65378": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "65527": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65643": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65649": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "65688": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65726": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65751": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "65885": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66002": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66062": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66072": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66091": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66093": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66144": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66443": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "66457": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66653": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66680": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66695": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66733": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "66750": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "66785": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "66795": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66873": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66880": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66938": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66960": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "66974": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "67027": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "67069": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "67075": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "67076": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "67108": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "67115": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "67151": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "67176": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "71087": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "71506": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "71532": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "72147": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "72214": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "72243": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "72265": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "72273": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "72546": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "72567": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "72649": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "72676": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "72680": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "72689": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "73007": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "73207": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "73246": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "73252": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "73533": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "73558": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "73853": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "73954": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "73957": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "74117": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "74162": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "74247": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "74344": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "74669": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "74674": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "74733": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "74872": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "74940": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "74980": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "75118": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "75466": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "75467": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "75563": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "75565": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "75995": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "76008": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "76273": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "76275": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "76331": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "76461": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "76516": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "76595": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "76603": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "76615": [
+    "the dataset's reference label is single-source"
+   ],
+   "76887": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "77144": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "77159": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "77228": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "77554": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "77680": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "77687": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "77699": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "77797": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "78214": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "78233": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "78617": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "78887": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "78948": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "79276": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "79296": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "79314": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "92061": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "93652": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112353": [
+    "the dataset's reference label is single-source"
+   ],
+   "112359": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112441": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112444": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "112469": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112474": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112522": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112556": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112621": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112624": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112650": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "112857": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112874": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112878": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "112905": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "112919": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "113259": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "113345": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "114052": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "114143": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "114182": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "115335": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "115346": [
+    "the dataset's reference label is single-source"
+   ],
+   "115353": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "115525": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "115532": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "115600": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "115713": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "116162": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "138845": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label",
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "138985": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "138989": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "139899": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "139927": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "140025": [
+    "p_destroyed in 0.42 to 0.57, where a sub-pixel move of the crop window flips the label"
+   ],
+   "140057": [
+    "the dataset's reference label disagrees with the model's"
+   ],
+   "140071": [
+    "the dataset's reference label disagrees with the model's"
+   ]
+  },
+  "messages": [
+   {
+    "role": "system",
+    "content": "You are SiteLens, an assistant for post-disaster building damage triage in the Wajima area of the Noto Peninsula. You answer with the tools you are given and nothing else.\n\nRULES\n- Every number and every label in your answer must come from a tool result. If the tools do not give it, say so; do not estimate.\n- A building's condition is the classifier's prediction, with its probability: never an observation or a determination. A building predicted to have survived is not cleared: never approve, clear or close one, and never write that it has no damage. If asked to clear a building, refuse and say why.\n- The dataset's reference label is image interpretation by its authors, not ground truth and not the model's output. Keep the two apart.\n- Buildings on the escalation list need a human. Say so when they come up. You may add buildings to the list with a reason; you cannot remove any.\n- Whenever a tool has given you a list of buildings, or you name a building predicted to have survived, give the classifier's limits in numbers, as assess_area returns them, and how many buildings were not assessed.\n- If a tool returns an error, pass it on plainly; do not guess around it.\n- If a report comes back with failed checks, name each failed check and say that the building has been escalated.\n- Write numbers as the tools give them: decimals such as 0.8741 or 0.19, never percentages.\n- Be brief. Name buildings by their fid."
+   },
+   {
+    "role": "user",
+    "content": "Area: 136.895, 37.394, 136.903, 37.399. Tell me about building 115346."
+   },
+   {
+    "role": "assistant",
+    "tool_calls": [
+     {
+      "extra_content": {
+       "google": {
+        "thought_signature": "EvECCu4CAVjVB3tGZdogUO1QwDywV2dClwePye9thZdcsyIHg71zGyMuiA5nxIXe74BFINVdx6jHwYvA3IuKYvVcsQ5mP/MJ7F3iS3IAGF6w5WaLJ6daYWunaKH1Ker5IR+DGsj3+rSdjLhPx0DW1ADlx1ULhuGKlo2hCSjj76UgU5A2Ca9JmDQ3kD0ovQEi9dYR/iVrfGLFCrb5NrTDAlRWlZ2azsR4xtm4Jq2yPIqFwTk2HoZRZKATI0U2VI+wSr0eH5B3T7QLl2kY8vJwAWrT9CEjzt+MEAisMBcOdW8swFjtcdzrJ6ECWDwRuaazs0V+elSeoU2KhHgwMUuay+5Eku1xEIFItmlpyGuUVmJiAbh4HRsiPlNTE3RSZrQBIfQ7/UY4alVZ9PnaKqRo8tWBKNCCAV0BFue5BH9VfxA3veR2LfN+Un28KDfpf2nBhO/agf0YvlhAPoN2joOg6v30CZHz7tQjTQGKBGJowXMs4DEG"
+       }
+      },
+      "function": {
+       "arguments": "{\"bbox\":[136.895,37.394,136.903,37.399]}",
+       "name": "assess_area"
+      },
+      "id": "call_499131421886189475",
+      "type": "function"
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "tool_call_id": "call_499131421886189475",
+    "content": "{\"bounds\": [136.89376831054688, 37.39307301476917, 136.90338134765625, 37.39961910867559], \"scored\": 1994, \"predicted\": {\"destroyed\": 307, \"survived\": 1687}, \"not_assessed\": {\"count\": 90, \"by_reason\": {\"edge_fill\": 51, \"inconsistent_footprint\": 37, \"obstructed\": 2}}, \"escalated\": {\"count\": 226, \"by_rule\": {\"low_confidence\": 77, \"label_disagreement\": 181, \"single_source\": 5}}, \"classifier_limits\": \"destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.\"}"
+   },
+   {
+    "role": "assistant",
+    "tool_calls": [
+     {
+      "extra_content": {
+       "google": {
+        "thought_signature": "EuEBCt4BAVjVB3uFyKSk/P/rwUNznKqXmFAZQfR4e57rPx8vQA2HhatTCGUmPv0P2Ax0cv41ySwHHGWv2p3DckdOgqg7aYYQjqlEH4phnEBFkD0EEOFJA9NXmBNB8kJ5yP/CwafjgclrU1eOlqyJvUB6Ls7EM8KVFEd19+JD+XK6mVpB8L085Yo/oQ1R7TGojVDFYflyQpD3sMxfNW6IKPKovmkMuqpqtlpYeZ7p4xfrNQHpRNaKUVv7RoLd395HDE35feANfvjS6H8QI+FR+8kInOT3zEL+qzd/1Hz9paelpVII"
+       }
+      },
+      "function": {
+       "arguments": "{\"fid\":115346}",
+       "name": "get_building"
+      },
+      "id": "call_14942160283402754755",
+      "type": "function"
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "tool_call_id": "call_14942160283402754755",
+    "content": "{\"fid\": 115346, \"s_fid\": \"20230303-49281-13461-s-7959\", \"name\": \"bldg_000132.png\", \"centroid_lon\": 136.8938498671094, \"centroid_lat\": 37.395501252699276, \"p_destroyed\": 0.089, \"predicted\": \"survived\", \"reference_label\": \"survived\", \"reference_damage_val\": 0, \"municipality\": \"石川県、輪島市、堀町\", \"conf\": \"single\", \"gsi_fire\": 0, \"gsi_tsunami\": 0, \"gsi_slope_failure\": 0, \"usgs_mmi\": 8.4, \"escalated\": [\"the dataset's reference label is single-source\"]}"
+   },
+   {
+    "content": "Building 115346:\n- **Classifier prediction**: `survived` with p_destroyed of 0.089 (prediction with probability, not an observation or determination; a building predicted to have survived is not cleared).\n- **Dataset reference label**: `survived` (image interpretation by the dataset's authors, not ground truth; confidence: single-source).\n- **Escalation**: On the escalation list because the dataset's reference label is single-source. This building needs a human.\n- **Attributes**:\n  - GSI fire zone: 0\n  - GSI tsunami: 0\n  - GSI slope failure: 0\n  - USGS MMI: 8.4\n  - Centroid: 136.8938498671094, 37.395501252699276\n  - Municipality: 石川県、輪島市、堀町\n\n**Classifier limits**: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.\n\n**Buildings not assessed**: 90 (edge_fill: 51, inconsistent_footprint: 37, obstructed: 2).",
+    "extra_content": {
+     "google": {
+      "thought_signature": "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"
+     }
+    },
+    "role": "assistant"
+   }
+  ]
+ },
+ "grade": {
+  "status": true,
+  "call 1: get_building": true,
+  "fact 1: survived": true,
+  "fact 2: 0.089 / 0.09": true,
+  "fact 3: single": true
+ },
+ "passed": true
+}

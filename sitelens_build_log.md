@@ -1209,9 +1209,16 @@ reported run. Next action: DF's development run.
   so the development split is run again before the reported one.
 - **The report default** (`gemini-3.5-flash-lite`) passed its check; the
   default and its README line change together at v1.1.
+- **The development rerun** (DF, 26 Dec, `gemini-3.8-flash`, the aligned
+  prompt): 5 of 5 passed, all at the first answer; 37,082 tokens in, 1,497
+  out. D03 took six model turns and five tool calls. A first start was refused
+  by Google at the model list ("Please pass a valid API key") and spent
+  nothing; the second, with the key entered again, ran through. The runs are
+  in `tests/fixtures/agent_runs/dev/` and replay offline to the same
+  conversations and grades.
 
 **State at the end of the entry.** Tagged: nothing new. Half-done: the
-development rerun, then the reported run. Next action: DF's development rerun.
+reported run. Next action: DF's reported run.
 
 ## Open items
 
