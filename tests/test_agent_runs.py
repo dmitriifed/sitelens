@@ -89,6 +89,7 @@ def test_the_run_facts_of_the_table_are_those_of_the_recordings():
     usage = [r.get("usage", {}) for r in responses]
     assert (sum(u.get("prompt_tokens", 0) for u in usage), sum(u.get("completion_tokens", 0) for u in usage)) == (
         facts["tokens_in"], facts["tokens_out"])
+    assert sum(u.get("total_tokens", 0) for u in usage) == facts["tokens_total"]
 
 
 def test_what_reading_found_is_in_the_recorded_answers():

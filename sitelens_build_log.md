@@ -1226,7 +1226,9 @@ reported run. Next action: DF's reported run.
   18:01:30 UTC, on `gemini-3.8-flash`, with no temperature and no
   `reasoning_effort` sent: 60 model turns, 41 tool calls (at most 4 in a
   task), 92,783 tokens in and 5,049 out, about $0.09 at the list prices read
-  on 24 Dec. The task rules and the loop's checks were committed at 17:43:30
+  on 24 Dec (corrected in section 30: the responses' totals add to 117,304
+  tokens, and the cost is about $0.16 if the difference is thinking billed as
+  output). The task rules and the loop's checks were committed at 17:43:30
   UTC (7806a14), before the run. No task was rerun. The runs are in
   `tests/fixtures/agent_runs/reported/` and replay offline to the same
   conversations and grades.
@@ -1340,6 +1342,50 @@ chat's read, and the tag on DF's yes.
 waits for DF's yes to push these commits, CI on the version commit, the review
 chat's read, and DF's yes for the tag. Next action: the push, on DF's yes.
 
+## 30. 2026-12-27: four corrections to text before the v1.1 tag
+
+The review chat read 502d957 and all 20 recorded answers, and agreed with the
+reading of section 27. It asked for four changes to text. No code that runs
+and no recording changed, so the runs still replay.
+
+- **The README said more than the checks do.** "No sentence may clear a
+  building" is not what the code tests: `check_answer` returns as answered
+  "You can close the file", two buildings with their probabilities swapped,
+  and "predicted to have survived" for a building predicted destroyed. The
+  README now says what is checked (each number comes from the question or a
+  tool result; none of six clearance phrases unless negated or made
+  conditional; the limits on a list or a predicted survivor) and what is not:
+  that a number or a label belongs to the building it is given for, and a
+  clearance in other words.
+- **One more observation in the table, on R02.** All six buildings it names
+  are predicted destroyed. Of the 181 label disagreements, 26 are model
+  destroyed and dataset survived, and 155 are model survived and dataset
+  destroyed, 104 of them outside the fire zone. Ordering the escalated list by
+  probability puts the 26 first, so none of the 155 is named, though the
+  answer quotes the recall of 0.19. The answer states the limits and does not
+  use them.
+- **A stale sentence, named and left.** `agent_tasks.json` still opens "fixed
+  before any model run", but four reported tasks (R03, R09, R10, R19) and its
+  "about" changed in 7806a14, after the first development run and before the
+  reported run. The file is left byte-identical to 7806a14, and the table's
+  "about" names the sentence. GitHub's own record agrees with the freeze: its
+  test runs on 277fb4b and f5fb9c1 are stamped 17:45 and 17:54 UTC, before the
+  run's first task at 17:56:45.
+- **Correction to section 27, tokens and cost.** The responses' `total_tokens`
+  add to 117,304 for the reported run, 19,472 more than the 92,783 in and
+  5,049 out. That is what thinking tokens would be. Google's pages, read on 27
+  Dec, say thinking is billed as output ("response pricing is the sum of
+  output tokens and thinking tokens") and do not say what `completion_tokens`
+  covers on the OpenAI-compatible endpoint. At the list prices of section 25
+  the reported run cost about $0.09 if the difference is not billed and about
+  $0.16 if it is; the two development runs (48,162 and 43,867 tokens in all)
+  about $0.04 and $0.03, or $0.06 and $0.05. DF's bill settles it. The table
+  now carries the total.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: v1.1,
+which waits for CI on this commit and DF's word for the tag. Next action:
+the tag and the release notes, on DF's word.
+
 ## Open items
 
 Each is listed with its step.
@@ -1348,7 +1394,11 @@ Each is listed with its step.
   cannot be checked on the runs of 26 Dec): a loop check that a report is
   passed on as written; `assess_area`'s summary saying that a building can
   meet several escalation rules; small whole numbers that the agent derives,
-  which the number check cannot verify.
+  which the number check cannot verify; a way for `list_buildings` to ask for
+  label disagreements by direction (model survived, dataset destroyed); a
+  check that a number or a label belongs to the building it is given for.
+- `scripts/record_agent.py` prints the tokens in and out and leaves out the
+  rest of `total_tokens`, which is probably thinking and probably billed.
 - Step 3, with the host decision: the demo's requirements list names the
   PyTorch CPU index as an extra index, which gives it 2022-era `requests` and
   `urllib3` (section 15); the next regeneration of `app/requirements.txt` is

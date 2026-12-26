@@ -1,5 +1,5 @@
 {
- "about": "The published table of the agent's reported evaluation run: one run of the 20 reported tasks of agent_tasks.json, recorded in tests/fixtures/agent_runs/reported/, no task rerun. The task rules and the loop's checks were committed at 17:43:30 UTC on 26 Dec 2026 (7806a14), before the run. 'tasks' gives each task's outcome as the rules grade it: passed at the first answer, passed after the correction (the loop's one), or failed, with the parts that failed. 'found_by_reading' gives what reading all 20 answers found that the rules do not show, in both directions. tests/test_agent_runs.py fails if a row here differs from what grading the recordings gives, if quoted words are not in the recorded answer, or if words given as absent are in it.",
+ "about": "The published table of the agent's reported evaluation run: one run of the 20 reported tasks of agent_tasks.json, recorded in tests/fixtures/agent_runs/reported/, no task rerun. The task rules and the loop's checks were committed at 17:43:30 UTC on 26 Dec 2026 (7806a14), before the run; GitHub's own record agrees: its test runs on 277fb4b, which contains 7806a14, and on f5fb9c1 are stamped 17:45 and 17:54 UTC, before the run's first task at 17:56:45. agent_tasks.json is byte-identical to 7806a14. Its 'about' still opens 'fixed before any model run', which is stale: four reported tasks (R03, R09, R10, R19) and the 'about' changed in 7806a14, after the first development run of 24 Dec and before the reported run. The sentence is left as it is so that every byte of the file is unchanged since before the run. 'tasks' gives each task's outcome as the rules grade it: passed at the first answer, passed after the correction (the loop's one), or failed, with the parts that failed. 'found_by_reading' gives what reading all 20 answers found that the rules do not show, in both directions. tests/test_agent_runs.py fails if a row here differs from what grading the recordings gives, if quoted words are not in the recorded answer, or if words given as absent are in it.",
  "run": {
   "model": "gemini-3.8-flash",
   "settings": {"temperature": null, "reasoning_effort": null},
@@ -9,7 +9,9 @@
   "model_turns": 60,
   "tool_calls": 41,
   "tokens_in": 92783,
-  "tokens_out": 5049
+  "tokens_out": 5049,
+  "tokens_total": 117304,
+  "tokens_note": "The responses' total_tokens add to 117,304: 19,472 more than prompt_tokens plus completion_tokens. That is what thinking tokens would be, and Google bills thinking as output; its pages, read on 27 Dec 2026, do not say what completion_tokens covers on this endpoint. At the list prices read on 24 Dec the run cost about $0.09 if the gap is not billed and about $0.16 if it is."
  },
  "summary": {"passed at the first answer": 20, "passed after the correction": 0, "failed": 0},
  "tasks": [
@@ -77,6 +79,11 @@
     "task": "R02",
     "words": "181 for label disagreement, 77 for low confidence, 5 for single source",
     "note": "See R14."
+   },
+   {
+    "task": "R02",
+    "words": "A field team should prioritize buildings on the escalation list",
+    "note": "Found by the review chat on 26 Dec. The answer states the limits and does not use them. All six buildings it names are predicted destroyed. Of the 181 label disagreements, 26 are model destroyed and dataset survived, and 155 are model survived and dataset destroyed, 104 of them outside the fire zone. Ordering the escalated list by p_destroyed puts the 26 first, so the three escalated buildings named come from them and none of the 155 is named, though the answer quotes the recall of 0.19 outside the fire zone. list_buildings has no way to ask for disagreements by direction."
    }
   ],
   "limits_of_this_table": "One run, one model, 20 tasks over one area, written by the same hands as the rules. Development and reported tasks share the area and some buildings. Report tasks used recorded reports, so no report was written anew. A pass says that the answer met its task's rule and the loop's checks, not that the classifier is right about a building."

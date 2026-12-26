@@ -205,12 +205,16 @@ to a human. The model words the answer; the code holds the rules.
   a report on it fails its own checks. On the published area the first three
   rules escalate 226 of the 1,994 scored buildings. The model can add
   buildings to the list and cannot remove any.
-- **Every answer is checked before it is returned.** Each number must come from
-  the question or from a tool result; no sentence may clear a building; and an
-  answer that draws on a list of buildings or names a predicted survivor must
-  give the classifier's recall (0.86 inside the fire zone, 0.19 outside it) and
-  the number of buildings that could not be assessed. An answer that fails is
-  sent back once.
+- **Every answer is checked for three things before it is returned.** Each
+  number must come from the question or from a tool result. No sentence may use
+  one of six clearance phrases ("desk approval", "no further action", "no
+  damage", "cleared", "approved", 損害なし) unless it negates the phrase or
+  makes it conditional. And an answer that draws on a list of buildings or
+  names a predicted survivor must give the classifier's recall (0.86 inside the
+  fire zone, 0.19 outside it) and the number of buildings that could not be
+  assessed. An answer that fails is sent back once. The checks do not test
+  that a number or a label belongs to the building it is given for, and a
+  clearance in other words passes.
 
 The evaluation is one recorded run of 20 tasks on `gemini-3.8-flash` (26
 December 2026). Each task's expected tool calls, facts and pass rule were
