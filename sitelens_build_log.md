@@ -1306,14 +1306,44 @@ Next action: the changes for v1.1 that need DF's yes in words (the README
 lines, the report default, version 1.1.0), shown as one diff; then the review
 chat's read, and the tag on DF's yes.
 
+## 29. 2026-12-26: prepared for v1.1
+
+- **The report default** (891c10b) is `gemini-3.5-flash-lite`, named as it is
+  served, with no `reasoning_effort` sent. That is the request DF made at
+  23:53 UTC on 23 Dec (24 Dec local time) through `scripts/record_agent.py`,
+  which answered with no failed check
+  (`tests/fixtures/agent_runs/report_default.json`); a test compares the
+  default request with that recorded one. Until now the default was
+  `gemini-2.5-flash` with "none", the name Google has routed since 1 Dec and
+  a setting it documents for 2.5 models only.
+- **The 12 report recordings keep the requests they were made with.**
+  `report_cases.json` is unchanged; `scripts/record_reports.py` sends the
+  cases file's reasoning setting itself, where it had relied on the default;
+  the tests tie the recordings to those requests, not to the default.
+- **Not run with a key:** `sitelens report` with the new default. A test
+  follows the command down to its HTTP request (one request, Google's
+  endpoint, `gemini-3.5-flash-lite`, no reasoning setting), and `sitelens
+  agent`, run end to end against a local stand-in endpoint, sent the same for
+  its report. The demo is unchanged and still requests `gemini-2.5-flash`.
+- **The README** (524b4cd) says what v1.1 adds and no more: the agent and the
+  two things the code holds, the one recorded run of 20 tasks with what
+  reading found and what the table does not show, the command, and the model
+  `sitelens report` names. Each claim was checked against the table and the
+  code before it was written.
+- **Version 1.1.0** is the commit after this entry, so that the version
+  commit is the head that CI runs on and the commit to be tagged, as at v1.0:
+  `pyproject.toml` and the one line of `uv.lock` for the package. With that
+  change in the tree: 351 passed, 2 skipped on Python 3.12 and 3.14, with no
+  network, and without the api extra.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: v1.1. It
+waits for DF's yes to push these commits, CI on the version commit, the review
+chat's read, and DF's yes for the tag. Next action: the push, on DF's yes.
+
 ## Open items
 
 Each is listed with its step.
 
-- v1.1, with DF's yes for the README line: the default model of `sitelens.llm`
-  from `gemini-2.5-flash`, which Google has routed to `gemini-3.5-flash-lite`
-  since 1 Dec 2026 (section 23), to `gemini-3.5-flash-lite`, which answered
-  DF's check call of 24 Dec with no failed check.
 - The next recorded run of the agent (each changes the conversations, so it
   cannot be checked on the runs of 26 Dec): a loop check that a report is
   passed on as written; `assess_area`'s summary saying that a building can
