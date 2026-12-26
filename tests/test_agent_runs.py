@@ -46,6 +46,62 @@ def test_every_recorded_run_replays_to_the_same_conversation_and_grade():
         assert grade_task(TASKS[run["task_id"]], again) == run["grade"], path.name
 
 
+# -- the published table, against the reported run --------------------------------
+
+TABLE = json.loads((FIXTURES / "agent_table.json").read_text(encoding="utf-8"))
+REPORTED = {json.loads(p.read_text(encoding="utf-8"))["task_id"]: json.loads(p.read_text(encoding="utf-8"))
+            for p in RUNS if p.parent.name == "reported"}
+
+
+def outcome(run: dict) -> str:
+    if not run["passed"]:
+        return "failed"
+    return "passed at the first answer" if len(run["result"]["answers"]) == 1 else "passed after the correction"
+
+
+def test_the_table_covers_the_reported_split_and_nothing_else():
+    reported = sorted(t["id"] for t in TASKS.values() if t["split"] == "reported")
+    assert sorted(REPORTED) == reported == [row["id"] for row in TABLE["tasks"]]
+
+
+def test_each_row_of_the_table_is_what_grading_the_recording_gives():
+    counts = {"passed at the first answer": 0, "passed after the correction": 0, "failed": 0}
+    for row in TABLE["tasks"]:
+        run = REPORTED[row["id"]]
+        graded = grade_task(TASKS[row["id"]], run["result"])
+        assert graded == run["grade"] and run["passed"] == all(graded.values()), row["id"]
+        failed = [name for name, ok in {**run["result"].get("checks", {}), **graded}.items() if not ok]
+        assert row == {"id": row["id"], "outcome": outcome(run), "failed": failed}
+        counts[outcome(run)] += 1
+    assert TABLE["summary"] == counts
+
+
+def test_the_run_facts_of_the_table_are_those_of_the_recordings():
+    runs, facts = list(REPORTED.values()), TABLE["run"]
+    responses = [r for run in runs for r in run["responses"]]
+    assert {r.get("model") for r in responses} == {facts["model"]}
+    assert {run["agent_sha256"] for run in runs} == {facts["agent_sha256"]} == {agent_sha256()}
+    assert all(run["settings"]["model"] == facts["model"] for run in runs)
+    assert all({k: run["settings"][k] for k in facts["settings"]} == facts["settings"] for run in runs)
+    assert [min(run["recorded_utc"] for run in runs), max(run["recorded_utc"] for run in runs)] == facts["recorded_utc"]
+    assert (len(runs), len(responses), sum(len(run["result"]["tool_calls"]) for run in runs)) == (
+        facts["tasks"], facts["model_turns"], facts["tool_calls"])
+    usage = [r.get("usage", {}) for r in responses]
+    assert (sum(u.get("prompt_tokens", 0) for u in usage), sum(u.get("completion_tokens", 0) for u in usage)) == (
+        facts["tokens_in"], facts["tokens_out"])
+
+
+def test_what_reading_found_is_in_the_recorded_answers():
+    found = TABLE["found_by_reading"]
+    for entry in found["false_alarms"] + found["passed_with_a_fault"] + found["observations"]:
+        result = REPORTED[entry["task"]]["result"]
+        assert entry["words"] in result["answer"], entry["task"]
+        reports = [c["result"]["answer"] for c in result["tool_calls"] if c["name"] == "write_report"]
+        for words in entry.get("absent", []):
+            assert words not in result["answer"], f"{entry['task']}: {words!r} is in the answer"
+            assert any(words in report for report in reports), f"{entry['task']}: {words!r} is not in the checked report"
+
+
 # -- the recording script, with stand-ins for the model -------------------------
 
 def load_script():

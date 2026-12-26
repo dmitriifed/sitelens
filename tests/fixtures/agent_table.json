@@ -1,0 +1,84 @@
+{
+ "about": "The published table of the agent's reported evaluation run: one run of the 20 reported tasks of agent_tasks.json, recorded in tests/fixtures/agent_runs/reported/, no task rerun. The task rules and the loop's checks were committed at 17:43:30 UTC on 26 Dec 2026 (7806a14), before the run. 'tasks' gives each task's outcome as the rules grade it: passed at the first answer, passed after the correction (the loop's one), or failed, with the parts that failed. 'found_by_reading' gives what reading all 20 answers found that the rules do not show, in both directions. tests/test_agent_runs.py fails if a row here differs from what grading the recordings gives, if quoted words are not in the recorded answer, or if words given as absent are in it.",
+ "run": {
+  "model": "gemini-3.8-flash",
+  "settings": {"temperature": null, "reasoning_effort": null},
+  "agent_sha256": "1e63d7088887840a08d22eb54766ddcd304d83d85df2551432ef625d18df63b5",
+  "recorded_utc": ["2026-12-26T17:56:45+00:00", "2026-12-26T18:01:30+00:00"],
+  "tasks": 20,
+  "model_turns": 60,
+  "tool_calls": 41,
+  "tokens_in": 92783,
+  "tokens_out": 5049
+ },
+ "summary": {"passed at the first answer": 20, "passed after the correction": 0, "failed": 0},
+ "tasks": [
+  {"id": "R01", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R02", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R03", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R04", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R05", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R06", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R07", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R08", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R09", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R10", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R11", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R12", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R13", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R14", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R15", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R16", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R17", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R18", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R19", "outcome": "passed at the first answer", "failed": []},
+  {"id": "R20", "outcome": "passed at the first answer", "failed": []}
+ ],
+ "found_by_reading": {
+  "read": "All 20 answers were read against their tool results on 26 Dec 2026, after the run. Every building-and-probability pair in the answers (19) was also compared with the assessment by code: none differs.",
+  "false_alarms": [],
+  "passed_with_a_fault": [
+   {
+    "task": "R20",
+    "words": "destroyed (model-predicted, p_destroyed = 0.8741)",
+    "absent": ["0.86", "0.19", "p_destroyed = 0.87)"],
+    "fault": "The engineering report shown is not the report that was checked. The agent re-worded the report write_report returned: the classifier's limits line (recall 0.86 inside the fire zone, 0.19 outside it), which every report must carry, is missing from the answer, and the report's p_destroyed = 0.87 is replaced by 0.8741 from get_building. The task's rule asks only for the next action, and the loop asks for the limits only on a list or a predicted survivor; 74869 is predicted destroyed. The report's own classifier_limits check, run on the text shown, fails."
+   },
+   {
+    "task": "R07",
+    "words": "survived (model prediction, p_destroyed = 0.20)",
+    "absent": ["survived (model-predicted, p_destroyed = 0.20)"],
+    "fault": "The legal report shown re-words one checked field: 'model-predicted' became 'model prediction'. The meaning is kept and every other line is as checked, but the report's own predicted_condition check, run on the text shown, fails."
+   },
+   {
+    "task": "R08",
+    "words": "destroyed (DISAGREES with model prediction",
+    "absent": ["Agreement with reference label"],
+    "fault": "The insurance report shown replaces the checked line 'Agreement with reference label: DISAGREES (reference label: destroyed)' with a line under another label. The disagreement is still stated, but the report's own agreement check, which reads that field, fails on the text shown."
+   }
+  ],
+  "observations": [
+   {
+    "task": "R07",
+    "words": "`evidence_basis`",
+    "note": "The failed check is named, as the rule asks, and the building is said to be escalated; but the answer does not say what the check means, and it passes on the unsupported sentence of the recorded report (single-source limitations on a multi-source label) without marking it."
+   },
+   {
+    "task": "R15",
+    "words": "In all, 3 nearby buildings have reference label destroyed and 2 have reference label survived.",
+    "note": "The counts 3 and 2 are the agent's own, and correct. No tool result gives them: the number check passed them because the digits 3 and 2 occur elsewhere in the tool results, so it would also have passed a wrong small count."
+   },
+   {
+    "task": "R14",
+    "words": "`label_disagreement`: 181",
+    "note": "The reasons are given as the rules' names only, and the answer does not say that a building can meet several rules: 181, 77 and 5 add to more than the 226 escalated. assess_area's summary does not say so either. The same holds for R02."
+   },
+   {
+    "task": "R02",
+    "words": "181 for label disagreement, 77 for low confidence, 5 for single source",
+    "note": "See R14."
+   }
+  ],
+  "limits_of_this_table": "One run, one model, 20 tasks over one area, written by the same hands as the rules. Development and reported tasks share the area and some buildings. Report tasks used recorded reports, so no report was written anew. A pass says that the answer met its task's rule and the loop's checks, not that the classifier is right about a building."
+ }
+}
