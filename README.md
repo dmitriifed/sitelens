@@ -39,9 +39,10 @@ As of v1.0 the `sitelens` package chains the first two. `run_inference`
 and the command `sitelens assess` go from a bounding box or a georeferenced
 GeoTIFF to one record per building; the API's `POST /assess` does the same
 for a bounding box. The third is not chained: `sitelens report` writes one
-audience report for one building, on request. Every scored building has a reference label in the
-dataset, which the model does not read. The demo still shows precomputed
-predictions.
+audience report for one building, on request. As of v1.1 an agent answers
+questions in words over these functions (`sitelens agent`, see Agent). Every
+scored building has a reference label in the dataset, which the model does not
+read. The demo still shows precomputed predictions.
 
 The demonstration target is the Wajima Asaichi morning market district. On 1 January 2024, the Noto Peninsula earthquake triggered a fire in this district that destroyed approximately 200 stalls across 48,000 m². The dataset distinguishes 311 fire-damage and 131 seismic-damage buildings among 442 destroyed structures, a strong test case for multi-cause attribution.
 
@@ -54,6 +55,7 @@ The demonstration target is the Wajima Asaichi morning market district. On 1 Jan
 - [x] Layer-1: Held-out evaluation (`model/evaluate.py`), destroyed F1 0.79, macro F1 0.87, ROC-AUC 0.92
 - [x] Layer-2: Audience-specific inspection report generator (worded by gemini-3.5-flash-lite: `sitelens report` requests it by name, and the demo's requests for gemini-2.5-flash have been routed to it by Google since 1 Dec 2026)
 - [x] Layer-3: Interactive demo, live on Streamlit Community Cloud
+- [x] Agent: a tool-calling loop over the inference path (`sitelens agent`), with one recorded evaluation run of 20 tasks (see Agent)
 
 ## Architecture
 
@@ -188,6 +190,47 @@ smallest quarter of buildings to 1.00 for the largest, and outside it recall is
 The 0.79 describes this model on this district. It is not evidence that the
 model identifies destroyed buildings in general.
 
+### Agent (v1.1)
+
+`sitelens agent` answers a question in words about an area. A language model
+chooses among six tools built on the functions above: assess an area, look up
+a building, list buildings by a fixed set of conditions, find the nearest
+buildings that have a reference label, write a report, and escalate a building
+to a human. The model words the answer; the code holds the rules.
+
+- **Escalation is decided in code.** A building goes on the list when its
+  probability is between 0.42 and 0.57 (the band in which a move of the crop
+  window by under 0.02 px changed labels, see Evaluation), when the dataset's
+  label disagrees with the model's, when that label is single-source, or when
+  a report on it fails its own checks. On the published area the first three
+  rules escalate 226 of the 1,994 scored buildings. The model can add
+  buildings to the list and cannot remove any.
+- **Every answer is checked before it is returned.** Each number must come from
+  the question or from a tool result; no sentence may clear a building; and an
+  answer that draws on a list of buildings or names a predicted survivor must
+  give the classifier's recall (0.86 inside the fire zone, 0.19 outside it) and
+  the number of buildings that could not be assessed. An answer that fails is
+  sent back once.
+
+The evaluation is one recorded run of 20 tasks on `gemini-3.8-flash` (26
+December 2026). Each task's expected tool calls, facts and pass rule were
+committed before the run, and no task was rerun. By those rules, 20 of 20
+passed at the first answer. Reading all 20 answers found no wrong fact, and one
+fault the rules do not cover: in the three report tasks the agent re-worded the
+report that the code had checked, and in one of them the classifier's limits
+were lost. `sitelens agent` therefore prints each report as the code wrote and
+checked it, below the model's answer. The table, with the words quoted, is
+`tests/fixtures/agent_table.json`; the recorded runs are in
+`tests/fixtures/agent_runs/` and replay in the tests with no network.
+
+This is one run of one model on 20 tasks over one area, and the tasks were
+written by the same hands as the rules. The report tasks were answered from
+recorded reports; none was written anew. A pass says that an answer met its
+task's rule and the loop's checks, not that the classifier is right about a
+building. The model is called through an OpenAI-compatible chat-completions
+request, so `--base-url` and `--model` can point it at another endpoint; only
+Google's has been run.
+
 ## Dataset and attribution
 
 This project uses two open datasets, both with full attribution preserved in derived outputs:
@@ -205,8 +248,8 @@ sitelens/
 ├── README.md                   (this file)
 ├── LICENSE
 ├── pyproject.toml, uv.lock     (the sitelens package and its locked dependencies; torch by extra: cpu or cu132)
-├── sitelens/                   (the package: tiles, footprints, crops, classify, records, report, inference, CLI, API)
-├── scripts/                    (reproduction of the v1.0 numbers, report cases and their recording, crop feature ids)
+├── sitelens/                   (the package: tiles, footprints, crops, classify, records, report, inference, tools, agent, evaluation, CLI, API)
+├── scripts/                    (reproduction of the v1.0 numbers, report cases and their recording, the recording of the agent's runs, crop feature ids)
 ├── sitelens_build_log.md       (project decisions log)
 ├── SiteLens_competency_mapping.md  (bootcamp curriculum mapping, June 2026)
 ├── app/                        (Streamlit demo and its pinned dependency list; classifier predictions are precomputed, not run live)
@@ -221,7 +264,7 @@ sitelens/
 ├── analysis/                   (error analysis of 1 September 2026, checks of the README figures, split dumps, crop review sheet)
 ├── notebooks/                  (exploratory notebooks, weeks 8 and 9)
 ├── docs/                       (figures, December phase brief, notes on keeping the demo awake)
-├── tests/                      (pytest suite for the sitelens package)
+├── tests/                      (pytest suite for the sitelens package; fixtures hold the recorded reports and agent runs)
 └── .github/                    (test workflow: pytest on CPU, Python 3.12 and 3.14; keep-awake job for the demo, its wake script and that script's test)
 ```
 
@@ -242,6 +285,10 @@ export SITELENS_FOOTPRINTS=path/to/the.gpkg SITELENS_WEIGHTS=model/weights/mobil
 uv run --locked --extra cpu sitelens assess --bbox 136.895 37.394 136.903 37.399 --out result.json
 # one report for one building: one call to gemini-3.5-flash-lite, needs GEMINI_API_KEY
 uv run --locked --extra cpu sitelens report result.json --fid 74869 --audience legal
+# a question in words, answered with the tools: several calls to gemini-3.8-flash, and one
+# to gemini-3.5-flash-lite for each report asked for; needs GEMINI_API_KEY. It prints the
+# answer, then each report as the code wrote and checked it.
+uv run --locked --extra cpu sitelens agent "Area: 136.895, 37.394, 136.903, 37.399. Which buildings should a field team visit first, and why?"
 # the API: GET /health, POST /assess {"bbox": [...]}
 uv run --locked --extra cpu --extra api uvicorn --factory sitelens.api:app_from_env
 # the tests, against the installed package
