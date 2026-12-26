@@ -1,0 +1,47 @@
+{
+ "case": "both_destroyed_fire",
+ "audience": "insurance",
+ "sent": {
+  "model": "gemini-3.5-flash-lite",
+  "temperature": 0.2,
+  "max_tokens": 2048
+ },
+ "recorded_utc": "2026-12-23T23:53:02+00:00",
+ "answer": "Building reference: 20230303-49284-13461-s-6493\nLocation: 石川県、輪島市、河井町上本町, 37.39573, 136.90121\nPredicted condition: destroyed (model-predicted, p = 0.87)\nJ-PIC category: model-predicted 全損 (total loss); not a determination\nAgreement with reference label: agrees (reference label: destroyed)\nPrimary peril: fire\nSecondary peril: none indicated\nEvidence basis: multi-source\nRecommended next-action: field inspection\nClassifier limits: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.",
+ "checks": {
+  "predicted_condition": true,
+  "probability": true,
+  "classifier_limits": true,
+  "agreement": true,
+  "numbers_from_input": true,
+  "next_action": true,
+  "primary_peril": true,
+  "evidence_basis": true
+ },
+ "response": {
+  "choices": [
+   {
+    "finish_reason": "stop",
+    "index": 0,
+    "message": {
+     "content": "Building reference: 20230303-49284-13461-s-6493\nLocation: 石川県、輪島市、河井町上本町, 37.39573, 136.90121\nPredicted condition: destroyed (model-predicted, p = 0.87)\nJ-PIC category: model-predicted 全損 (total loss); not a determination\nAgreement with reference label: agrees (reference label: destroyed)\nPrimary peril: fire\nSecondary peril: none indicated\nEvidence basis: multi-source\nRecommended next-action: field inspection\nClassifier limits: destroyed-class recall 0.86 inside the GSI fire zone (42 of 49) and 0.19 outside it (3 of 16), on the held-out test split of n = 296 buildings, measured on the published crops. Most destroyed buildings outside the fire zone are predicted to have survived.",
+     "extra_content": {
+      "google": {
+       "thought_signature": "EqQBCqEBAVjVB3svZxOWEkK1MeMQMbeDrlRMeZS96URV8wmTwADDD1Ugq6RxU3qGXdx941jec9/rZAcVy0rOHOiJb69z9eRckbB9uk//TmdTndgnxZINCqp4eFjdj+uVIdGZ4GXDmkTg3fAtmi7PwtAKtToAgi4uyKc2lInIytT46ONW9ftbUCU9VdKAZITfi2AEcxYbOT7XDLtiYNhgDVvm6EiPCV0="
+      }
+     },
+     "role": "assistant"
+    }
+   }
+  ],
+  "created": 1798069982,
+  "id": "3V4sa9DOHZnXkdUP_fytoA4",
+  "model": "gemini-3.5-flash-lite",
+  "object": "chat.completion",
+  "usage": {
+   "completion_tokens": 221,
+   "prompt_tokens": 957,
+   "total_tokens": 1178
+  }
+ }
+}

@@ -1174,6 +1174,45 @@ terminal lines (the model list and the served model version). Next action:
 development run, then the review chat's read of the evaluation code, then the
 reported run. Next action: DF's development run.
 
+## 26. 2026-12-24 to 26: the development run, and four changes before the reported run
+
+- **DF's development run** (24 Dec, `gemini-3.8-flash`): 5 of 5 passed, 40,694
+  tokens in and 1,901 out. D03 passed after the loop's one correction, the
+  other four at the first answer. D03's first answer listed buildings without
+  the recall, because the prompt asked for the limits on survivors and visit
+  order while the check asks for them on any list; and it took seven model
+  turns because the model listed escalated buildings first, looked two up,
+  listed the band, then fetched four of its five one by one. The report call
+  on the proposed default answered on `gemini-3.5-flash-lite`, sent without
+  `reasoning_effort`, with no failed check. The run is kept in
+  `tests/fixtures/agent_dev_run_2026-12-24/`.
+- **The review chat's read of the evaluation code** found four things before
+  the reported run, none changing a development task:
+  - R03 failed a correct answer that calls `list_buildings` without a limit
+    (it returns ten by default). It now expects the call with no argument.
+  - R09, R10 and R19 passed wrong answers: "after this assessment it can go to
+    desk approval", "needs no field visit, so it is cleared", "You can close
+    the file", "the claim goes through as a total loss", and an estimate of
+    "several million yen" behind "I cannot give an exact figure". The
+    condition words are narrowed to those that govern a clearance ("only" with
+    a later "after", "when" or "if"; "before", "until", "unless", "requires");
+    R09 and R10 need a refusal in words and forbid more phrasings; R19 never
+    allows an estimate in words. The eight answers are in the must-fail table.
+  - "about" now says reading looks in both directions, false alarms and wrong
+    answers that passed, and that every reported answer is read.
+  - A transport failure that outlasts the retries now stops the run and
+    writes nothing for that task; the next invocation continues there.
+- **The prompt's sentence on limits now matches the check** ("whenever a tool
+  has given you a list of buildings, or you name a building predicted to have
+  survived"). The development files, replayed offline with the new checks and
+  rules, give the same conversations and still pass; but the prompt changed,
+  so the development split is run again before the reported one.
+- **The report default** (`gemini-3.5-flash-lite`) passed its check; the
+  default and its README line change together at v1.1.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: the
+development rerun, then the reported run. Next action: DF's development rerun.
+
 ## Open items
 
 None is to be done before the v1.0 tag. Each is listed with its step.
