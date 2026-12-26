@@ -1386,6 +1386,30 @@ and no recording changed, so the runs still replay.
 which waits for CI on this commit and DF's word for the tag. Next action:
 the tag and the release notes, on DF's word.
 
+## 31. 2026-12-27: v1.1
+
+- **CI** passed on 878defd (run 52028148232): 351 passed, 2 skipped on Python
+  3.12 and 3.14. The two skips need a GPU.
+- **Tagged and released** on DF's word of 27 Dec: the annotated tag `v1.1` on
+  878defd, and the release "SiteLens v1.1" on it. The notes are the README's
+  Agent section in its words, with the fault reading found and the paragraph
+  on what the table does not show; a line on the report default; the
+  attributions. The weights stay in `weights-v1`.
+- **What v1.1 is:** the six tools, the loop with its checks, `sitelens agent`,
+  the evaluation set, one recorded run of 20 tasks on `gemini-3.8-flash` with
+  its table, and the report default named as it is served. By the rules 20 of
+  20 passed at the first answer; reading found the three report answers
+  re-worded, one without the classifier's limits, and the command prints the
+  checked report for that reason.
+- **Not done in Step 2:** the brief's second endpoint. The client is
+  endpoint-neutral (`--base-url`, `--model`), and only Google's has been run.
+
+**State at the end of the entry.** Tagged: v1.1 (878defd). Half-done:
+nothing. Next action: Step 3, Docker for the API. Its first action is the
+open item on the API's lock (503 with Retry-After while an assessment runs,
+`/health` async), then the image; then the demo's host, re-checking the choice
+of Hugging Face Spaces before doing it.
+
 ## Open items
 
 Each is listed with its step.
