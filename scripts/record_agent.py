@@ -17,9 +17,12 @@ In order, each step stopping the run if it fails:
    recordings, so no task makes a report call.
 
 Rerun rule (tests/fixtures/agent_tasks.json): a request that failed in
-transport is retried, at most twice; a task that got an answer is never
-rerun (its file is kept and skipped); a task whose run raises is written as
-a miss with status "raised". The key comes from the environment, is never
+transport is retried, at most twice. If the model's endpoint or GSI still
+fails in transport, the run stops and writes nothing for that task; the next
+invocation continues there, so a rate limit puts no miss in the table that is
+not the agent's. A task that got an answer is never rerun (its file is kept
+and skipped); a task whose run raises for any other reason is written as a
+miss with status "raised". The key comes from the environment, is never
 printed, and a file that would contain it is refused.
 """
 
@@ -95,7 +98,11 @@ def main():
         started = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
         try:
             result = run_agent(task["task"], toolbox, chat)
-        except Exception as error:  # a task whose run raises is a miss
+        except (requests.RequestException, TransportError) as error:
+            print(f"stopped at {task['id']}: transport failure, nothing written for it; run the same command "
+                  f"again to continue ({str(error)[:200].replace(key, '[key]')})")
+            sys.exit(3)
+        except Exception as error:  # a task whose run raises for another reason is a miss
             result = {"status": "raised", "error": str(error).replace(key, "[key]"), "answer": None,
                       "tool_calls": [], "escalations": {}, "messages": []}
         graded = grade_task(task, result)
@@ -108,7 +115,8 @@ def main():
             "grade": graded, "passed": all(graded.values()),
         }, key)
         models = sorted({r.get("model", "?") for r in responses})
-        print(f"{task['id']}: {result['status']}, {'passed' if all(graded.values()) else 'FAILED'}, "
+        when = "at the first answer" if len(result.get("answers", [])) <= 1 else "after the correction"
+        print(f"{task['id']}: {result['status']}, {'passed ' + when if all(graded.values()) else 'FAILED'}, "
               f"{len(responses)} calls, model {', '.join(models) or '-'}, "
               f"{sum(u.get('prompt_tokens', 0) for u in usage)} in / {sum(u.get('completion_tokens', 0) for u in usage)} out")
     print(f"tokens: {totals['prompt_tokens']} in, {totals['completion_tokens']} out")
@@ -147,12 +155,17 @@ def recording(chat, responses: list):
                 responses.append(data)
                 return data
             except RuntimeError as error:
-                transport = str(error).startswith(("request failed", "HTTP 5", "HTTP 429"))
-                if not transport or attempt == RETRIES:
+                if not str(error).startswith(("request failed", "HTTP 5", "HTTP 429")):
                     raise
+                if attempt == RETRIES:
+                    raise TransportError(str(error)) from None
                 time.sleep(5 * (attempt + 1))
 
     return wrapped
+
+
+class TransportError(RuntimeError):
+    """The model's endpoint still failed in transport after the retries."""
 
 
 def write(path: Path, data: dict, key: str) -> None:

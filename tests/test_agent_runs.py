@@ -114,6 +114,28 @@ def test_the_script_needs_a_key_and_refuses_a_file_with_it(script, monkeypatch, 
         run_script(script, monkeypatch, tmp_path)
 
 
+def test_a_transport_failure_stops_the_run_and_writes_nothing_for_that_task(script, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(script.time, "sleep", lambda s: None)
+    attempts = []
+
+    def unavailable(key, model):
+        def chat(messages, tools):
+            attempts.append(1)
+            raise RuntimeError("HTTP 503: unavailable")
+        return chat
+
+    monkeypatch.setattr(script, "make_chat", unavailable)
+    with pytest.raises(SystemExit) as stop:
+        run_script(script, monkeypatch, tmp_path)
+    assert stop.value.code == 3 and len(attempts) == 3  # the first try and two retries
+    assert list((tmp_path / "dev").iterdir()) == []
+    assert "stopped at D01: transport failure, nothing written" in capsys.readouterr().out
+
+    monkeypatch.setattr(script, "make_chat", lambda key, model: lambda messages, tools: answer("I cannot say."))
+    run_script(script, monkeypatch, tmp_path)  # the next invocation continues there
+    assert len(list((tmp_path / "dev").iterdir())) == 5
+
+
 def test_a_task_whose_run_raises_is_recorded_as_a_miss(script, monkeypatch, tmp_path):
     def broken(key, model):
         def chat(messages, tools):
