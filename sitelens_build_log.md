@@ -1272,12 +1272,44 @@ reported run. Next action: DF's reported run.
 Next action: `sitelens agent` on the command line, which prints each checked
 report as the code wrote it, beside the model's answer.
 
+## 28. 2026-12-26: `sitelens agent`, and the checked report as written
+
+- **The answer to section 27's fault is in the product, not in the frozen
+  evaluation.** `run_agent`'s result now carries `reports`: each report the
+  run wrote, taken from `write_report`'s own result, so it is the text that
+  was checked. The conversation is unchanged, and the runs of 26 Dec still
+  replay.
+- **`sitelens agent "TASK"`** answers a question in words with the six tools.
+  It prints the model's answer and then each report exactly as the code wrote
+  and checked it, with its failed checks named. An answer that failed its
+  checks twice is still printed, under a first line that says so. The exit
+  status is 1 when the answer failed its checks, the tool-call limit was
+  reached, or a report failed its own checks. The key comes from the
+  environment (`--key-env`, by default GEMINI_API_KEY) and is never printed;
+  `--model`, `--report-model` and `--base-url` choose the models and the
+  endpoint. The default model is `gemini-3.8-flash`, the model of the reported
+  run.
+- **Tests on the recordings.** R20's recorded conversation, replayed through
+  the command, prints the model's answer as recorded, without the limits, and
+  below it the engineering report as checked, with them. R07's prints the
+  legal report with "failed checks: evidence_basis" and exits 1.
+- **Run end to end without a key.** The installed command was run against a
+  local stand-in endpoint that served R20's recorded responses over HTTP, with
+  the release weights, the GeoPackage and real inference: 59 s, four agent
+  requests and one report request, each with a Bearer header. The conversation
+  and every tool result equal the recorded run's, which also shows that live
+  inference and the committed assessment agree. The key is in neither the
+  saved result nor the stand-in's log. No real call was made.
+
+**State at the end of the entry.** Tagged: nothing new. Half-done: nothing.
+Next action: the changes for v1.1 that need DF's yes in words (the README
+lines, the report default, version 1.1.0), shown as one diff; then the review
+chat's read, and the tag on DF's yes.
+
 ## Open items
 
 Each is listed with its step.
 
-- v1.1: `sitelens agent` prints each checked report as written, so that the
-  reader does not depend on the model's wording of it (section 27).
 - v1.1, with DF's yes for the README line: the default model of `sitelens.llm`
   from `gemini-2.5-flash`, which Google has routed to `gemini-3.5-flash-lite`
   since 1 Dec 2026 (section 23), to `gemini-3.5-flash-lite`, which answered
