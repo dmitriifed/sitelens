@@ -1,0 +1,58 @@
+# Builds the API image and smoke-tests it, with no request to GSI.
+#
+# The smoke test starts the container with a read-only root filesystem, the
+# fixture footprints mounted in place of the baked GeoPackage and the fixture
+# tile in its cache, and requires the same records from POST /assess as
+# run_inference gives in process on this commit (scripts/smoke_image.py).
+#
+# The build itself fetches the weights (this repository's release weights-v1)
+# and the footprints (Zenodo record 15192949), each checked by sha256.
+name: image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UV_NO_EDITABLE: "1"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.12.3"          # the uv that wrote uv.lock
+          python-version: "3.12"     # the image's Python
+          enable-cache: true
+
+      - name: Install from the lock, CPU torch, for the in-process run
+        run: uv sync --locked --extra cpu
+
+      - name: Download the published weights
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/mobilenetv2_noto.pt" \
+            https://github.com/dmitriifed/sitelens/releases/download/weights-v1/mobilenetv2_noto.pt
+          echo "a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba  $RUNNER_TEMP/mobilenetv2_noto.pt" | sha256sum -c -
+
+      - name: Build the image
+        run: docker build -t sitelens-api:ci .
+
+      - name: Size and contents
+        run: |
+          docker image inspect sitelens-api:ci --format 'size {{.Size}} bytes, user {{.Config.User}}'
+          docker run --rm --entrypoint python sitelens-api:ci -c "import importlib.metadata as m, sitelens; print(len(list(m.distributions())), 'distributions; sitelens', m.version('sitelens'), 'from', sitelens.__file__)"
+
+      - name: Smoke test
+        run: >
+          uv run --locked --extra cpu python scripts/smoke_image.py
+          --image sitelens-api:ci --weights "$RUNNER_TEMP/mobilenetv2_noto.pt" --tool docker
