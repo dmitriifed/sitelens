@@ -1756,6 +1756,41 @@ publish job, whose login and push first run at the tag; the demo's dependency
 list on its branch; the count of the two schedules. Next action: DF's
 "check", the review's pre-tag read, then the v1.2 tag on DF's word.
 
+## 38. 2026-12-27: the review's pre-tag read for v1.2, and one README line
+
+- **Version 1.2.0** and the README's two lines on what v1.2 adds were pushed
+  on DF's yes, as `44a20b7` and `f0b282c`. The tests and the image job passed
+  on `f0b282c`, and the image holds `sitelens` 1.2.0.
+- **The review's pre-tag read at `f0b282c`** (27 Dec, 07:15 local time): v1.2
+  can be tagged, after one README line. It read the smoke script and the
+  manual trigger line by line and found nothing to change. It installed the
+  demo's dependency branch in a fresh Python 3.14.6 environment: 176 pins,
+  176 installed, no conflict, and the app's run without keys raised nothing.
+- **The one line.** The README's run line published the API's port on every
+  interface of the reader's machine, and the API has no authentication and
+  no rate limit. Checked here: with `-p 8000:8000` the laptop's network
+  address answered 200; with `-p 127.0.0.1:8000:8000` it refuses the
+  connection, and 127.0.0.1 answers. The line now binds 127.0.0.1, as the
+  smoke test always did, and a comment says that the container stays in the
+  foreground. Found by the review.
+- **At the tag,** which is not made when this is written. The tag goes on
+  this commit, on DF's word of 27 Dec, once the tests and the image job are
+  green on it. The publish job then runs for the first time. If it fails for
+  a reason in the workflow file, the file is fixed on `main` and the image
+  workflow is started by hand with the tag named. If it fails in the
+  Dockerfile or in the smoke script, the tag's tree is at fault and a manual
+  run cannot help. A tag is never moved.
+- **After the tag:** DF looks at the package's visibility. Once it is
+  public, the image is pulled without a login and asked for `/health`, and
+  only then does a pull line go into the README. The release notes use the
+  README's words. The demo's dependency commit goes to `main` alone, on DF's
+  yes.
+
+**State at the end of the entry.** Tagged: nothing new yet (v1.1); v1.2 is to
+be this commit. Half-done: the publish job's first run; the package's
+visibility; the demo's dependency list on its branch; the count of the two
+schedules. Next action: the tag, then the publish job's log.
+
 ## Open items
 
 Each is listed with its step.
