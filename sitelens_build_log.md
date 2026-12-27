@@ -1673,6 +1673,89 @@ lines and the v1.2 tag on DF's word.
 count of the two schedules; the demo's dependency list, which waits for the
 review chat's look. Next action: as in section 35.
 
+## 37. 2026-12-27: the review's read of Step 3, and what it changed
+
+- **The review's checkpoint read at `a331fc9`** (27 Dec, 06:21 local time):
+  nothing to undo. It read the dataset's record live, fetched the file from
+  the Dockerfile's address (47,853,568 bytes, the record's md5, the
+  Dockerfile's sha256), compared the image's notice with the record and the
+  paper's citation with Crossref, and checked the base images' digests and
+  the pinned actions. It built no image.
+- **The image had never been asked as it ships.** Found by the review. The
+  smoke test mounted the fixture footprints over the baked GeoPackage, so
+  neither job ever answered from the dataset inside the image, and a wrong
+  path for it would have passed and been published. A second container now
+  runs with no footprints mounted and `SITELENS_FOOTPRINTS` not set. The file
+  the image names is copied out of it, `run_inference` is run on that copy in
+  process, and POST /assess has to return the same records. With the image
+  as built: 66 records and 20 skipped on both sides, 3 predicted destroyed,
+  the highest probability fid 16705 at 0.7613. Those are the review's own
+  figures, from the Zenodo file with an install like the image's. Three
+  faulty images made from it each fail the test: the variable naming a file
+  that is not there, the GeoPackage readable by root only, the variable
+  empty. The first container passes on all three. The second of these faults
+  happened while the image was being made, before its first commit, and was
+  found by hand then.
+- **A manual run can publish a named tag** (DF's yes, 27 Dec). The publish
+  job first runs at the v1.2 tag, and a tag's run uses the workflow at the
+  tag's commit, so a fault in the file could not have been repaired for that
+  tag. Started by hand with a tag named, the job checks out that tag, builds
+  and tests its image and pushes it, with the workflow as it is on the
+  branch the run is started from. The tag reaches the scripts through the
+  environment only and is refused unless it looks like a version tag and is
+  a tag of this repository. The revision label is the commit checked out.
+  **Added without being asked:** after the login the job refuses to push
+  when the registry already holds an image under that name, so that a
+  version's image is published once. Run on the laptop from the file's text,
+  with Podman in place of Docker: the tag check with 15 tags, real and made
+  up (three accepted, twelve refused); name, build and smoke test for a
+  made-up tag; the already-published check for an image that exists in a
+  registry and one that does not. Still not run, and not possible before a
+  version tag with a Dockerfile exists: the conditions as GitHub evaluates
+  them for a tag and for a manual run with a tag, the checkout of a tag, the
+  login and the push.
+- **The edge of the fetched tiles.** Found by the review, reproduced here
+  before it went into the README (DF's yes). `run_inference` scores every
+  footprint on the whole tiles that cover the bbox. A crop that reaches past
+  those tiles is read as black there: the building is skipped as `edge_fill`
+  above 20% black, and scored on the partly black crop below it. So a
+  building's result depends on the request. One tile (18/230758/101671)
+  against the published area, the same 86 footprints: 20 are skipped that
+  the published area scores; of the 66 scored, 56 have the same probability
+  within 1e-6 and 10 differ by 0.0099 to 0.1118 (largest: fid 65987, 0.2953
+  in the published area, 0.1835 on one tile); no label changes. In the
+  published area 27 of the 1,994 scored buildings have a crop window that
+  reaches past the mosaic. A record carries no `empty_fraction`; only a
+  skipped row does. No behaviour is changed now.
+- **README.** The build and run lines were run as written, with Podman in
+  place of Docker and a strictly read-only root: `/health` after 2.3 s; the
+  published area answered 200 in 49 s, with 42 tiles fetched from GSI, 1,994
+  records and 90 skipped, fid 74869 at 0.8741. The lines say 127.0.0.1: on
+  the laptop "localhost" is ::1 first, and the published port did not answer
+  there. That the image refuses weights with another sha256 was checked by
+  mounting a changed file: the container stops at its start. The paper is
+  cited beside the dataset (DF's yes). There is no `docker pull` line; it
+  goes in after the publish job has run and DF has seen that the package is
+  public.
+- **The notes of `weights-v1`** carry the dataset's title as corrected, with
+  a dated line (DF's yes). The asset is as it was: downloaded again, sha256
+  a2b787ca…35ba.
+- **The demo's dependency list is on GitHub as a branch of its own,**
+  `step3-app-requirements` (`568179b`, one commit on `a331fc9`), and not on
+  `main`. The demo deploys from `main`, and no workflow runs for the branch.
+  The review reads and installs it at its next read. It goes to `main`
+  alone, on DF's yes, when DF can watch the demo.
+- **From the review's list.** Its direction of 02:15 to run the keep-awake
+  job every three hours assumed that GitHub ran the 10-minute schedule as
+  asked; the run history showed otherwise. The other two lines are in the
+  open items.
+
+**State at the end of the entry.** Tagged: nothing new (v1.1). Half-done:
+version 1.2.0 in `pyproject.toml` and `uv.lock`, which waits for DF's yes; the
+publish job, whose login and push first run at the tag; the demo's dependency
+list on its branch; the count of the two schedules. Next action: DF's
+"check", the review's pre-tag read, then the v1.2 tag on DF's word.
+
 ## Open items
 
 Each is listed with its step.
@@ -1688,20 +1771,23 @@ Each is listed with its step.
   rest of `total_tokens`, which is probably thinking and probably billed.
 - Before the API is ever hosted (it is not, in Step 3): an uncovered bbox is
   to be refused without tile requests (R12's live call spent 47 s on them),
-  and requests need a rate limit.
+  and requests need a rate limit. Also to be decided by then: whether a
+  request fetches a margin of tiles around its area, or a record carries the
+  fraction of its crop that was empty (section 37).
 - Step 3, at the v1.2 tag: the publish job logs in and pushes for the first
-  time (section 34). After it DF looks at the package's visibility. The
-  README's Docker lines go in with that tag, with credit for the dataset and,
-  if DF agrees, its paper.
-- Step 3, with sub-step C: a manual trigger that publishes a given tag, so
-  that a fault in the workflow file can be repaired without a new tag; the
-  title in the notes of the release `weights-v1`. Both wait for DF's yes.
+  time (sections 34 and 37). After it DF looks at the package's visibility.
+  When the package is public, a `docker pull` line goes into the README, in a
+  commit after the tag.
+- Step 3: the image job fetches from Zenodo, Docker Hub, ghcr.io and this
+  repository's release on every run, with no cache. When it is red, those are
+  checked first. For a tag, the manual run is the way to repair.
 - Step 3: the demo's requirements list names the PyTorch CPU index as an
   extra index, which gives it 2022-era `requests` and `urllib3` (section 15).
-  The fix is prepared on its own branch (section 35) and waits for the review
-  chat's look and DF's yes.
+  The fix is on GitHub as the branch `step3-app-requirements` (section 37)
+  and waits for the review chat's read and DF's yes.
 - Step 3: the two keep-awake schedules are counted from the runs' logs, not
-  before 30 Dec, and one of the two lines is then removed (section 35).
+  before 30 Dec (section 35). They are in one workflow, so the count compares
+  them only weakly; either line can stay.
 - Step 3 or later: the wake script's test (`.github/scripts/wake_app.test.js`)
   is run by hand, not by a workflow.
 - Step 3, with the host decision: `st.components.v1.html` at
@@ -1726,3 +1812,6 @@ Each is listed with its step.
 - Step 4: train with window jitter and report a stability figure next to F1.
   How far the outlines sit from the roofs in this imagery has not been
   measured.
+- Step 4: the edge of the fetched tiles (section 37). Decide between fetching
+  a margin of tiles and carrying the empty fraction in the record. The area
+  and the recordings are redone in Step 4 in any case.
