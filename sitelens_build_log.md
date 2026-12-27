@@ -1484,6 +1484,102 @@ publishing the image to GHCR on a version tag, which waits for DF's yes; the
 citation's title in the other places, which waits for DF's yes. Next action:
 sub-step C, the demo stays and the keep-awake job is made robust.
 
+## 34. 2026-12-27: the image job in CI, publishing on a version tag, and the dataset's title
+
+- **DF's yes** (27 Dec): to publishing the image to the GitHub Container
+  Registry on a version tag, and to correcting the dataset's title.
+- **The image job's first run** (run 52042130255, on `2f96e94`, under
+  Docker): passed. The build took about 2 min 9 s. `/health` answered after
+  3.5 s; uid 10001; `sitelens` imported from the virtual environment; no
+  nvidia or cuda distribution; 3 records and 2 skipped, as in process; the
+  largest difference in any number 1.6e-09. Section 33 said its first run
+  would be its test. This is that run.
+- **Size.** Podman reports the image as 1,650,881,571 bytes. Docker on the
+  runner reported 493,813,401 for the same Dockerfile. Saved and gzipped, the
+  local image is 485,591,218 bytes, so Docker's figure is close to the layers
+  compressed and Podman's is the size unpacked: about 0.49 GB to pull and
+  1.65 GB on disk. The pull size is an estimate until an image has been
+  pulled from a registry.
+- **The publish job** (`.github/workflows/image.yml`). On a pushed tag `v*`,
+  and on nothing else, it builds the image as
+  `ghcr.io/dmitriifed/sitelens-api:<tag>` with the tag and the commit as
+  labels, runs the smoke test on that image, and only then logs in with the
+  job's own token and pushes. It is the only job with `packages: write`. No
+  `latest` tag is pushed. On such a tag the smoke job does not run, so the
+  image is built once; in every other case the smoke job runs and nothing is
+  pushed. The login line is the one in GitHub's "Publishing and installing a
+  package with GitHub Actions" (read on 27 Dec), with the token passed in
+  the environment.
+- **What of it has run, and what has not.** The three steps that name, build
+  and test the image were run on the laptop from the workflow file's own
+  text, with Podman in place of Docker, an owner name in capitals and a
+  made-up tag: the name came out in lowercase, both labels were on the
+  image, and the smoke test passed with 1.6e-09. Nothing was logged in to
+  and nothing was pushed; the test tag was removed afterwards. The two `if`
+  conditions on a tag, the login and the push have not run, and cannot
+  before a version tag is pushed. They are expected to work, not observed.
+  If the job fails at v1.2 for a reason outside the file (a setting, the
+  network), it can be run again. If the fault is in the file, it cannot be
+  repaired for that tag, because a tag's run uses the workflow at the tag's
+  commit; the image would then be pushed by hand, or with a patch tag. A
+  manual "publish this tag" trigger would remove that limit. It is a change
+  under `.github/`, so it is put to DF with the keep-awake changes of
+  sub-step C.
+- **Whether the package will be public is not known.** GitHub's pages, read
+  on 27 Dec, do not agree. "Publishing and installing a package with GitHub
+  Actions": if a workflow creates a package using the `GITHUB_TOKEN`, "the
+  package inherits the visibility and permissions model of the repository
+  where the workflow is run". "Working with the Container registry": "When
+  you first publish a package, the default visibility is private."
+  "Configuring a package's access control and visibility": a package linked
+  to a repository "automatically inherits the access permissions (but not
+  the visibility) of the linked repository". After the first publish DF
+  looks at the package and, if it is private, makes it public by hand
+  (Package settings; under "Danger Zone", Change visibility). The same page
+  warns: "Once you make a package public, you cannot make it private again."
+- **The dataset's title, corrected.** It is now the title of the Zenodo
+  record, in the record's own spelling, with the version: "2024 Noto
+  Peninsula Earthquake Building Damage Visual Assesment", version 2.5. The
+  DOI is unchanged: 10.5281/zenodo.11055711 is the DOI for all versions.
+  There is no Zenodo DOI for version 2.5 alone; its record (15192949) gives
+  as its own DOI 10.5194/essd-2024-363, the paper's preprint. Changed:
+  `README.md`, `data/README.md`, `tests/fixtures/ATTRIBUTION.md`, the
+  docstring of `sitelens/footprints.py`, the headers of
+  `pipeline/fetch_gsi_tiles.py` and `pipeline/regenerate_multihazard.py`
+  (their line counts are kept, so this log's line references hold), and the
+  first cell of `notebooks/01_vescovo_schema.ipynb`. The notes of the
+  releases v1.0 and v1.1 were edited on GitHub on 27 Dec, each with a dated
+  line that says what was wrong. Not changed: the notes of the release
+  `weights-v1`. They carry the old title too and were not named when DF was
+  asked, so they wait for DF's yes.
+- **Correction to section 33.** It says the reports' source text gives
+  another title. It does not. `case_text` in `sitelens/report.py` describes
+  the source as "Vescovo et al. 2025, Noto Peninsula building damage, image
+  interpretation", with the DOI. That is a description, not a title, and it
+  is part of the text the 12 recorded answers were given, so it stays as it
+  is. `src/translation/bundle.py` and `model/evaluate.py` name the DOI only.
+- **The notebook.** The edit tool stores the changed cell's text as one
+  string, where it was a list of lines. The notebook format allows both and
+  the cell reads the same. The file has CRLF line ends throughout, so
+  `git diff --check` reports the changed line.
+- **"Peer-reviewed" holds.** The README and the demo call the labels
+  peer-reviewed. The dataset's paper is Vescovo, R. et al. (2025), "The 2024
+  Noto Peninsula earthquake building damage dataset: multi-source visual
+  assessment", Earth System Science Data 17, 5259–5276, published on 10 Oct
+  2025, https://doi.org/10.5194/essd-17-5259-2025 (Crossref, read on 27 Dec:
+  a journal article by the record's 13 authors). `model/evaluate.py` already
+  named it, and the image's notice now cites it. The README cites the
+  dataset only. Citing the paper there is README text, so it is put to DF
+  with the Docker lines at the v1.2 tag.
+- **A figure in a docstring.** `scripts/smoke_image.py` gave 8e-10 px as the
+  difference between the image and the host. The figure the script prints,
+  on the laptop and in CI, is 1.6e-09, and the docstring now says so.
+
+**State at the end of the entry.** Tagged: nothing new (v1.1). Half-done: the
+publish job, whose login and push first run at the v1.2 tag; the title in the
+notes of `weights-v1`. Next action: sub-step C, the demo stays and the
+keep-awake job is made robust.
+
 ## Open items
 
 Each is listed with its step.
@@ -1500,6 +1596,13 @@ Each is listed with its step.
 - Before the API is ever hosted (it is not, in Step 3): an uncovered bbox is
   to be refused without tile requests (R12's live call spent 47 s on them),
   and requests need a rate limit.
+- Step 3, at the v1.2 tag: the publish job logs in and pushes for the first
+  time (section 34). After it DF looks at the package's visibility. The
+  README's Docker lines go in with that tag, with credit for the dataset and,
+  if DF agrees, its paper.
+- Step 3, with sub-step C: a manual trigger that publishes a given tag, so
+  that a fault in the workflow file can be repaired without a new tag; the
+  title in the notes of the release `weights-v1`. Both wait for DF's yes.
 - Step 3, with the host decision: the demo's requirements list names the
   PyTorch CPU index as an extra index, which gives it 2022-era `requests` and
   `urllib3` (section 15); the next regeneration of `app/requirements.txt` is
