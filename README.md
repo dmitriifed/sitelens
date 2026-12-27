@@ -148,6 +148,15 @@ px. 12 of the 1,967 labels differ from the published predictions, all with a
 published probability between 0.42 and 0.57, and the test split has 5 false
 positives against 4. `scripts/reproduce_v1_numbers.py` reproduces both sets.
 
+A building's result also depends on the area requested. A crop that reaches
+past the fetched tiles is black there: the building is skipped when more than
+20% of the crop is black, and scored on the partly black crop otherwise. Asked
+for one tile in place of the published area, 20 of that tile's 86 buildings
+are skipped that the larger request scores, and 10 of the other 66 get a
+probability that differs by 0.01 to 0.11, with no label changed. In the
+published area 27 of the 1,994 scored buildings have such a crop, and a record
+does not say which.
+
 The two F1 figures measure different things. The SiteLens model is image-only:
 F1 = 0.789 on the destroyed class (0.870 macro), evaluated against a held-out
 split of the Vescovo labels. The Vescovo et al. 2025 figure of 0.94 is label
@@ -239,7 +248,7 @@ Google's has been run.
 
 This project uses two open datasets, both with full attribution preserved in derived outputs:
 
-**Building damage labels.** Vescovo, R. et al. (2025). *2024 Noto Peninsula Earthquake Building Damage Visual Assesment*, version 2.5. Zenodo. https://doi.org/10.5281/zenodo.11055711. Licensed CC-BY 4.0. n = 140,208 buildings; F1 = 0.94 on an independently surveyed validation subset.
+**Building damage labels.** Vescovo, R. et al. (2025). *2024 Noto Peninsula Earthquake Building Damage Visual Assesment*, version 2.5. Zenodo. https://doi.org/10.5281/zenodo.11055711. Licensed CC-BY 4.0. n = 140,208 buildings; F1 = 0.94 on an independently surveyed validation subset. The dataset is described in Vescovo, R. et al. (2025). The 2024 Noto Peninsula earthquake building damage dataset: multi-source visual assessment. *Earth System Science Data*, 17, 5259–5276. https://doi.org/10.5194/essd-17-5259-2025.
 
 **Aerial imagery.** Geospatial Information Authority of Japan (GSI). Post-event orthophoto tiles, captured 11 January 2024, ~0.47 m/pixel at zoom 18. Required attribution on derivatives: 「地理院タイル」 (Map tiles by GSI).
 
@@ -253,7 +262,8 @@ sitelens/
 ├── LICENSE
 ├── pyproject.toml, uv.lock     (the sitelens package and its locked dependencies; torch by extra: cpu or cu132)
 ├── sitelens/                   (the package: tiles, footprints, crops, classify, records, report, inference, tools, agent, evaluation, CLI, API)
-├── scripts/                    (reproduction of the v1.0 numbers, report cases and their recording, the recording of the agent's runs, crop feature ids)
+├── Dockerfile, docker/         (the API image: CPU only, with the weights and the dataset inside, and the notice that credits them)
+├── scripts/                    (reproduction of the v1.0 numbers, report cases and their recording, the recording of the agent's runs, crop feature ids, the image's smoke test)
 ├── sitelens_build_log.md       (project decisions log)
 ├── SiteLens_competency_mapping.md  (bootcamp curriculum mapping, June 2026)
 ├── app/                        (Streamlit demo and its pinned dependency list; classifier predictions are precomputed, not run live)
@@ -267,9 +277,9 @@ sitelens/
 ├── data/                       (crop labels, predictions, footprints, extraction provenance, sample records)
 ├── analysis/                   (error analysis of 1 September 2026, checks of the README figures, split dumps, crop review sheet)
 ├── notebooks/                  (exploratory notebooks, weeks 8 and 9)
-├── docs/                       (figures, December phase brief, notes on keeping the demo awake)
+├── docs/                       (figures, December phase brief, a note on keeping the demo awake)
 ├── tests/                      (pytest suite for the sitelens package; fixtures hold the recorded reports and agent runs)
-└── .github/                    (test workflow: pytest on CPU, Python 3.12 and 3.14; keep-awake job for the demo, its wake script and that script's test)
+└── .github/                    (test workflow: pytest on CPU, Python 3.12 and 3.14; image workflow: build, smoke test, and publishing for a version tag; keep-awake job for the demo, its wake script and that script's test)
 ```
 
 ## Running it
@@ -302,6 +312,26 @@ UV_NO_EDITABLE=1 uv run --locked --extra cpu --group dev pytest
 # published set.
 uv run --locked --extra cpu python scripts/reproduce_v1_numbers.py --gpkg "$SITELENS_FOOTPRINTS" --weights "$SITELENS_WEIGHTS"
 ```
+
+The API also builds as a container image. The image holds the weights and the
+whole dataset, so it answers with nothing mounted; it still fetches the GSI
+tiles for each new area. It runs on CPU, as a user that is not root, and it
+works with a read-only root filesystem. Unpacked it is about 1.65 GB.
+
+```
+docker build -t sitelens-api .
+docker run --rm --read-only -p 8000:8000 sitelens-api
+curl -s http://127.0.0.1:8000/health
+# the published area: about a minute on a laptop, with 42 tiles fetched from GSI
+curl -s -X POST http://127.0.0.1:8000/assess -H 'Content-Type: application/json' \
+  -d '{"bbox": [136.895, 37.394, 136.903, 37.399]}'
+```
+
+The image contains the Vescovo et al. dataset, version 2.5, unchanged (CC-BY
+4.0, cited above), and the weights of the release `weights-v1`. The credits
+are in the image at `/opt/sitelens/NOTICE.md`. Other footprints can be mounted
+in place of the dataset, with `SITELENS_FOOTPRINTS` set to them. Weights with
+another sha256 than the release's are refused.
 
 ## Context
 
