@@ -1,18 +1,22 @@
 # Builds the API image and smoke-tests it, with no request to GSI.
 #
-# The smoke test starts the container with a read-only root filesystem, the
-# fixture footprints mounted in place of the baked GeoPackage and the fixture
-# tile in its cache, and requires the same records from POST /assess as
-# run_inference gives in process on this commit (scripts/smoke_image.py).
+# The smoke test starts the container twice, each time with a read-only root
+# filesystem and the fixture tile in its cache: once with the fixture
+# footprints mounted in place of the baked GeoPackage, and once as the image
+# ships, with its own. Each time it requires the same records from POST
+# /assess as run_inference gives in process (scripts/smoke_image.py).
 #
 # The build itself fetches the weights (this repository's release weights-v1)
 # and the footprints (Zenodo record 15192949), each checked by sha256.
 #
-# When a version tag (v*) is pushed, the publish job builds the image, runs the
-# same smoke test on that very image, and only then pushes it to the GitHub
-# Container Registry as ghcr.io/<owner>/sitelens-api:<tag>, with the job's own
-# token. It is the only job with packages: write. Nothing is pushed on a
-# branch, a pull request or a manual run.
+# The publish job builds the image of a version tag, runs the same smoke test
+# on that very image, and only then pushes it to the GitHub Container Registry
+# as ghcr.io/<owner>/sitelens-api:<tag>, with the job's own token. It is the
+# only job with packages: write. It runs when a version tag (v*) is pushed,
+# and when the workflow is started by hand with a tag named: that is the way
+# to publish a tag again after a failure, with the workflow as it is on the
+# branch the run is started from. Nothing is pushed on a branch, a pull
+# request, or a manual run that names no tag.
 name: image
 
 on:
@@ -21,15 +25,20 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Publish the image of this version tag (for example v1.2). Leave empty to only build and test."
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
   smoke:
-    # Whenever the publish job does not run. On a pushed version tag that job
-    # builds the image and runs this same test on it, so one of the two always runs.
-    if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) }}
+    # Whenever the publish job does not run, so that one of the two always runs.
+    if: ${{ !((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.tag != '')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -70,9 +79,9 @@ jobs:
           --image sitelens-api:ci --weights "$RUNNER_TEMP/mobilenetv2_noto.pt" --tool docker
 
   publish:
-    # Only when a version tag is pushed. The steps up to the smoke test are those
-    # of the job above, so that the image pushed is the image that was tested.
-    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    # When a version tag is pushed, or when a manual run names a tag. The image
+    # is built from that tag's tree, and the image pushed is the image tested.
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.tag != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -80,9 +89,26 @@ jobs:
       packages: write
     env:
       UV_NO_EDITABLE: "1"
+      # The tag to publish: the one named by hand, or the one that was pushed.
+      # The scripts below read it from the environment; it is never written
+      # into a script.
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
-      - name: Check out the repository
+      - name: Refuse anything but a version tag that exists
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::not a version tag: $(printf '%q' "$TAG")"
+            exit 1
+          fi
+          if ! git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${TAG}" > /dev/null; then
+            echo "::error::there is no tag ${TAG} in ${GITHUB_REPOSITORY}"
+            exit 1
+          fi
+
+      - name: Check out the tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
 
       - name: Set up uv and Python
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
@@ -102,16 +128,19 @@ jobs:
 
       # ghcr.io/<owner>/sitelens-api:<tag>, in lowercase as the registry needs,
       # with the git tag as it is (v1.2, not 1.2). No "latest" tag is pushed.
+      # The revision is the commit checked out, which is the tag's. On a manual
+      # run GITHUB_SHA would be the head of the branch the run was started from.
       - name: Name the image
         run: |
           owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
-          echo "IMAGE=ghcr.io/${owner}/sitelens-api:${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${owner}/sitelens-api:${TAG}" >> "$GITHUB_ENV"
+          echo "REVISION=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Build the image
         run: >
           docker build
-          --label "org.opencontainers.image.version=${GITHUB_REF_NAME}"
-          --label "org.opencontainers.image.revision=${GITHUB_SHA}"
+          --label "org.opencontainers.image.version=${TAG}"
+          --label "org.opencontainers.image.revision=${REVISION}"
           -t "$IMAGE" .
 
       - name: Smoke test the image that will be pushed
@@ -125,6 +154,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      # A version's image is published once. Without this, a second manual run
+      # for the same tag would put another build under a name already in use.
+      - name: Refuse to replace an image that is already published
+        run: |
+          if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "::error::${IMAGE} is already in the registry, and a published image is not replaced"
+            exit 1
+          fi
 
       - name: Push
         run: |
