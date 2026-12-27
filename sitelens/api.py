@@ -26,7 +26,9 @@ from sitelens.footprints import check_footprints
 from sitelens.inference import LAYER, ZOOM, run_inference
 
 API_MAX_TILES = 120  # about three times the published mosaic of 42 tiles
-RETRY_AFTER_S = 30  # the published request took 24 s on a CPU (build log, section 20)
+# A hint, not a promise: the published request took 24 s alone on a CPU, and
+# 77 s with 60 refused requests alongside it (build log, sections 20 and 32).
+RETRY_AFTER_S = 60
 
 
 class AssessRequest(BaseModel):
@@ -86,3 +88,21 @@ def app_from_env() -> FastAPI:
     cache = os.environ.get("SITELENS_TILE_CACHE")
     return create_app(footprints=os.environ["SITELENS_FOOTPRINTS"], weights=os.environ["SITELENS_WEIGHTS"],
                       cache_dir=Path(cache) if cache else None)
+
+
+def main() -> None:
+    """Serve the app: `python -m sitelens.api`, as the container image does.
+
+    HOST and PORT come from the environment (0.0.0.0 and 8000 by default). One
+    process and one worker: the model is held in memory once, and a lock lets
+    one assessment run at a time, so a second worker would only double the
+    memory and let two assessments compete for the same CPU.
+    """
+    import uvicorn
+
+    uvicorn.run(app_from_env(), host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "8000")),
+                workers=1)
+
+
+if __name__ == "__main__":
+    main()

@@ -179,6 +179,20 @@ def test_the_api_loads_no_language_model_code():
     assert out.strip() == "[]"
 
 
+def test_main_serves_one_worker_on_the_host_and_port_of_the_environment(monkeypatch):
+    started = []
+    monkeypatch.setattr(api_module, "app_from_env", lambda: "the app")
+    monkeypatch.setattr("uvicorn.run", lambda app, **kwargs: started.append((app, kwargs)))
+    monkeypatch.delenv("HOST", raising=False)
+    monkeypatch.delenv("PORT", raising=False)
+    api_module.main()
+    monkeypatch.setenv("HOST", "127.0.0.1")
+    monkeypatch.setenv("PORT", "9000")
+    api_module.main()
+    assert started == [("the app", {"host": "0.0.0.0", "port": 8000, "workers": 1}),
+                       ("the app", {"host": "127.0.0.1", "port": 9000, "workers": 1})]
+
+
 def test_app_from_env_needs_both_paths(monkeypatch):
     monkeypatch.delenv("SITELENS_FOOTPRINTS", raising=False)
     monkeypatch.setenv("SITELENS_WEIGHTS", "w.pt")
