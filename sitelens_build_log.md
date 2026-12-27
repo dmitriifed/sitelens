@@ -1655,6 +1655,24 @@ schedules; the demo's dependency list, which waits for the review chat's
 look. Next action: the review chat's read of Step 3, then the README's Docker
 lines and the v1.2 tag on DF's word.
 
+## 36. 2026-12-27: the changed keep-awake job, run on GitHub
+
+- **Pushed** on DF's yes at 04:06 UTC on 27 Dec, as `fd34680`, `38feb82` and
+  `a331fc9`. The `tests` and `image` workflows passed on `a331fc9`.
+- **One manual run right after** (run 52054617828): passed. The job's token
+  had `Contents: read` and `Metadata: read` and nothing else. Both actions
+  were fetched at their pinned commits. Node was 24.24.0, and Playwright
+  1.66.1 brought Chromium 161.0.8219.4. The run printed "started by:
+  workflow_dispatch". The script saw the demo awake at 3.8 s, and still
+  awake after the hold.
+- **Neither schedule had fired** by 04:09 UTC, three minutes after the push.
+  Which of the two lines starts the runs, and how often, is read from the
+  runs' logs not before 30 Dec.
+
+**State at the end of the entry.** Tagged: nothing new (v1.1). Half-done: the
+count of the two schedules; the demo's dependency list, which waits for the
+review chat's look. Next action: as in section 35.
+
 ## Open items
 
 Each is listed with its step.
