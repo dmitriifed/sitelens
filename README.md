@@ -323,7 +323,9 @@ works with a read-only root filesystem. Unpacked it is about 1.65 GB.
 
 ```
 docker build -t sitelens-api .
-docker run --rm --read-only -p 8000:8000 sitelens-api
+# The API has no authentication, so its port is published on this machine only.
+docker run --rm --read-only -p 127.0.0.1:8000:8000 sitelens-api
+# The container stays in the foreground. In a second terminal:
 curl -s http://127.0.0.1:8000/health
 # the published area: about a minute on a laptop, with 42 tiles fetched from GSI
 curl -s -X POST http://127.0.0.1:8000/assess -H 'Content-Type: application/json' \
