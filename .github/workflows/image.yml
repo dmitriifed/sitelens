@@ -7,11 +7,18 @@
 #
 # The build itself fetches the weights (this repository's release weights-v1)
 # and the footprints (Zenodo record 15192949), each checked by sha256.
+#
+# When a version tag (v*) is pushed, the publish job builds the image, runs the
+# same smoke test on that very image, and only then pushes it to the GitHub
+# Container Registry as ghcr.io/<owner>/sitelens-api:<tag>, with the job's own
+# token. It is the only job with packages: write. Nothing is pushed on a
+# branch, a pull request or a manual run.
 name: image
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -20,6 +27,9 @@ permissions:
 
 jobs:
   smoke:
+    # Whenever the publish job does not run. On a pushed version tag that job
+    # builds the image and runs this same test on it, so one of the two always runs.
+    if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -47,12 +57,76 @@ jobs:
       - name: Build the image
         run: docker build -t sitelens-api:ci .
 
+      # On 27 Dec 2026 Docker reported 0.49 GB here, about the size of the image's
+      # layers compressed. Unpacked, as Podman reports it, the image is 1.65 GB.
       - name: Size and contents
         run: |
-          docker image inspect sitelens-api:ci --format 'size {{.Size}} bytes, user {{.Config.User}}'
+          docker image inspect sitelens-api:ci --format 'size as Docker reports it: {{.Size}} bytes, user {{.Config.User}}'
           docker run --rm --entrypoint python sitelens-api:ci -c "import importlib.metadata as m, sitelens; print(len(list(m.distributions())), 'distributions; sitelens', m.version('sitelens'), 'from', sitelens.__file__)"
 
       - name: Smoke test
         run: >
           uv run --locked --extra cpu python scripts/smoke_image.py
           --image sitelens-api:ci --weights "$RUNNER_TEMP/mobilenetv2_noto.pt" --tool docker
+
+  publish:
+    # Only when a version tag is pushed. The steps up to the smoke test are those
+    # of the job above, so that the image pushed is the image that was tested.
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      UV_NO_EDITABLE: "1"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.12.3"          # the uv that wrote uv.lock
+          python-version: "3.12"     # the image's Python
+          enable-cache: true
+
+      - name: Install from the lock, CPU torch, for the in-process run
+        run: uv sync --locked --extra cpu
+
+      - name: Download the published weights
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/mobilenetv2_noto.pt" \
+            https://github.com/dmitriifed/sitelens/releases/download/weights-v1/mobilenetv2_noto.pt
+          echo "a2b787ca219baddfb2d1ef3a57790f9441e4ba497eb4fbef5acd50331b5935ba  $RUNNER_TEMP/mobilenetv2_noto.pt" | sha256sum -c -
+
+      # ghcr.io/<owner>/sitelens-api:<tag>, in lowercase as the registry needs,
+      # with the git tag as it is (v1.2, not 1.2). No "latest" tag is pushed.
+      - name: Name the image
+        run: |
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          echo "IMAGE=ghcr.io/${owner}/sitelens-api:${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+
+      - name: Build the image
+        run: >
+          docker build
+          --label "org.opencontainers.image.version=${GITHUB_REF_NAME}"
+          --label "org.opencontainers.image.revision=${GITHUB_SHA}"
+          -t "$IMAGE" .
+
+      - name: Smoke test the image that will be pushed
+        run: >
+          uv run --locked --extra cpu python scripts/smoke_image.py
+          --image "$IMAGE" --weights "$RUNNER_TEMP/mobilenetv2_noto.pt" --tool docker
+
+      # As in GitHub's "Publishing and installing a package with GitHub Actions"
+      # (read on 27 Dec 2026), with the token passed in the environment.
+      - name: Log in to the GitHub Container Registry with the job's own token
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push
+        run: |
+          docker push "$IMAGE"
+          echo "pushed $IMAGE, digests $(docker image inspect "$IMAGE" --format '{{json .RepoDigests}}')" | tee -a "$GITHUB_STEP_SUMMARY"
