@@ -1410,6 +1410,28 @@ open item on the API's lock (503 with Retry-After while an assessment runs,
 `/health` async), then the image; then the demo's host, re-checking the choice
 of Hugging Face Spaces before doing it.
 
+## 32. 2026-12-27: Step 3 begins: the API refuses a second assessment at once
+
+- **The fault** (review chat, 23 Dec): requests waited for the API's lock
+  without a bound, each holding a worker thread that `/health` also needed;
+  with 60 waiting, `/health` took 11.6 s.
+- **The fix.** `/assess` takes the lock without waiting. While an assessment
+  runs, another is answered 503 at once, with `Retry-After: 30` (the published
+  request took 24 s on a CPU). `/health` is async, so it runs on the event
+  loop and needs no worker thread; it also says `"busy"`. The lock is released
+  whatever the assessment does, a failure included.
+- **Run on a real server** with the release weights, during one real
+  assessment of the published request: 60 more requests were each answered
+  503 within 0.035 s; `/health` answered in under a millisecond with
+  `"busy": true`; the first assessment finished with 200, in 77 s with the 60
+  refusals alongside it.
+- A test holds an assessment open in one thread and checks the refusal, the
+  header, `/health`, and that the lock is free afterwards, also after a
+  failure. 352 passed, 2 skipped on Python 3.12 and 3.14, also with no network.
+
+**State at the end of the entry.** Tagged: nothing new (v1.1). Half-done:
+nothing. Next action: the Docker image for the API.
+
 ## Open items
 
 Each is listed with its step.
@@ -1435,12 +1457,6 @@ Each is listed with its step.
 - Step 3: the demo's model string (`gemini-2.5-flash`, routed by Google to
   `gemini-3.5-flash-lite` since 1 Dec 2026), and `src/translation/` retired
   when the app is next changed on purpose.
-- Step 3, before the API is hosted: requests wait for the lock without a
-  bound, and each waiting request holds one of the server's 40 worker
-  threads, which `/health` also needs. Measured by the review chat: with 60
-  waiting, each holding the lock 0.5 s, `/health` took 11.6 s; with 10 it
-  answered at once. Answer 503 with Retry-After while an assessment runs, and
-  make `/health` async.
 - Step 4: the classifier limits in `sitelens/report.py` come from
   `analysis/error_analysis_20260901/OUTPUT.txt`; they belong in the weights'
   version record, written at the retrain.
