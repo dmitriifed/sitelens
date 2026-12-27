@@ -1,0 +1,9 @@
+# The build context holds only what the image is built from. Everything else
+# (data, fixtures, notebooks, the demo, .git) stays out.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!sitelens/
+!docker/NOTICE.md
+**/__pycache__/
