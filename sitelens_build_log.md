@@ -1432,6 +1432,58 @@ of Hugging Face Spaces before doing it.
 **State at the end of the entry.** Tagged: nothing new (v1.1). Half-done:
 nothing. Next action: the Docker image for the API.
 
+## 33. 2026-12-27: the API image
+
+- **DF's decision** (27 Dec): the weights and the footprints are both in the
+  image and both replaceable by a mount.
+- **The footprints' record, read on 27 Dec.** Zenodo record 15192949 is
+  version 2.5: CC-BY 4.0, open, one file, `Noto_Peninsula_Damage_2_5.gpkg`,
+  47,853,568 bytes, md5 280e9c53…1ffb. The file used here has the same size
+  and md5 (sha256 1adf3ff8…af9d), so the whole file is baked, fetched from the
+  record at build and checked. The DOI this repository cites,
+  10.5281/zenodo.11055711, is the record's concept DOI, for all versions.
+  **A citation fault found:** the record's title is "2024 Noto Peninsula
+  Earthquake Building Damage Visual Assesment"; the README, the fixture
+  attributions, the release notes and the reports' source text give another
+  title. The image's notice and labels carry the record's own. The other
+  places wait for DF's yes.
+- **The image** (`Dockerfile`): two stages and a download stage, from
+  `uv.lock` only with uv 0.12.3 and no dev group, base images pinned by index
+  digest, CPU only (the build fails on any nvidia or cuda distribution),
+  uid 10001, one worker, an exec-form entrypoint (`python -m sitelens.api`,
+  which reads PORT), a health check in Python. Built with Podman 5.8.4: 1.65
+  GB, 44 distributions, torch 2.16.0+cpu, no repository tree; `sitelens` is
+  imported from `/opt/sitelens/venv`.
+- **Two faults found by running it, not by reading it.** The slim base image
+  lacks libexpat, which the GDAL in the rasterio wheel loads: the API did not
+  start at all until `libexpat1` was installed. And on a strictly read-only
+  root filesystem torch finds no temporary directory at import and the API
+  did not start: `TMPDIR` now points into the same volume as the tile cache,
+  so the process writes under `/var/cache/sitelens` only. Podman's
+  `--read-only` hides the second fault (it keeps `/tmp` writable); it was
+  found with `--read-only-tmpfs=false`, which is what Docker does.
+- **Run with a strictly read-only root and nothing mounted:** `/health` after
+  2 s; the README's request answered 200 in 55 s, with 42 tiles fetched from
+  GSI: 1,994 scored, 90 skipped, fid 74869 at 0.8741; the container's health
+  check passed; 1.09 GB held after the assessment.
+- **The smoke test** (`scripts/smoke_image.py`) starts the container
+  read-only with the fixture footprints mounted in place of the baked file
+  and the fixture tile in its cache, and requires the same records as
+  `run_inference` in process. Texts are equal; numbers agree within 1e-6. A
+  crop window differed by 1.6e-09 px between the image and the host, which
+  is the image's system libraries rounding differently, so exact equality is
+  not the test.
+- **`Retry-After`** is 60 s, a hint: the request took 24 s alone and 77 s
+  with 60 refusals alongside it.
+- **The CI job** (`.github/workflows/image.yml`, contents: read) builds the
+  image with Docker and runs the smoke test. Not run before its push: its
+  first run is its test. It pushes no image.
+
+**State at the end of the entry.** Tagged: nothing new (v1.1). Half-done:
+publishing the image to GHCR on a version tag, which waits for DF's yes; the
+citation's title in the other places, which waits for DF's yes. Next action:
+sub-step C, the demo stays and the keep-awake job is made robust.
+
 ## Open items
 
 Each is listed with its step.
@@ -1445,6 +1497,9 @@ Each is listed with its step.
   check that a number or a label belongs to the building it is given for.
 - `scripts/record_agent.py` prints the tokens in and out and leaves out the
   rest of `total_tokens`, which is probably thinking and probably billed.
+- Before the API is ever hosted (it is not, in Step 3): an uncovered bbox is
+  to be refused without tile requests (R12's live call spent 47 s on them),
+  and requests need a rate limit.
 - Step 3, with the host decision: the demo's requirements list names the
   PyTorch CPU index as an extra index, which gives it 2022-era `requests` and
   `urllib3` (section 15); the next regeneration of `app/requirements.txt` is
