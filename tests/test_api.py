@@ -1,5 +1,7 @@
 import subprocess
 import sys
+import threading
+import time
 from io import BytesIO
 from pathlib import Path
 
@@ -71,10 +73,44 @@ def inner_bbox():
 
 def test_health_names_the_weights_and_the_limit(gpkg, model):
     body = client(gpkg, model).get("/health").json()
-    assert body == {"status": "ok", "weights_sha256": None, "layer": "20240102noto_wazimanaka_0111do",
+    assert body == {"status": "ok", "busy": False, "weights_sha256": None, "layer": "20240102noto_wazimanaka_0111do",
                     "zoom": 18, "max_tiles": API_MAX_TILES}
     model.weights_sha256 = "ab" * 32
     assert client(gpkg, model).get("/health").json()["weights_sha256"] == "ab" * 32
+
+
+def test_while_an_assessment_runs_another_is_refused_at_once_and_health_still_answers(gpkg, model, monkeypatch):
+    """The second request does not wait on the lock: 503 with Retry-After, while /health says busy."""
+    started, release = threading.Event(), threading.Event()
+
+    def slow(*args, **kwargs):
+        started.set()
+        assert release.wait(10)
+        return {"records": [], "skipped": []}
+
+    monkeypatch.setattr(api_module, "run_inference", slow)
+    api = client(gpkg, model)
+    first = {}
+    worker = threading.Thread(target=lambda: first.update(response=api.post("/assess", json={"bbox": inner_bbox()})))
+    worker.start()
+    assert started.wait(10)
+    try:
+        began = time.perf_counter()
+        second = api.post("/assess", json={"bbox": inner_bbox()})
+        health = api.get("/health")
+        waited = time.perf_counter() - began
+    finally:
+        release.set()
+        worker.join(10)
+    assert second.status_code == 503 and second.headers["retry-after"] == str(api_module.RETRY_AFTER_S)
+    assert "an assessment is running" in second.json()["detail"]
+    assert health.status_code == 200 and health.json()["busy"] is True and waited < 5
+    assert first["response"].status_code == 200
+    # The lock is free again, also after an assessment that failed.
+    assert api.get("/health").json()["busy"] is False
+    monkeypatch.setattr(api_module, "run_inference", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert api.post("/assess", json={"bbox": inner_bbox()}).status_code == 500
+    assert api.get("/health").json()["busy"] is False
 
 
 def test_assess_returns_the_buildings_of_the_bbox(gpkg, model):

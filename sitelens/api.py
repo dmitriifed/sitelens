@@ -7,7 +7,9 @@
 
 The weights are loaded once, when the app is made, and checked by sha256. A
 request is limited to API_MAX_TILES tiles, since one request runs the model on
-the server; requests are served one at a time.
+the server. One assessment runs at a time: while it runs, another /assess is
+answered 503 with Retry-After at once, and /health still answers, with
+"busy": true.
 """
 
 import os
@@ -24,6 +26,7 @@ from sitelens.footprints import check_footprints
 from sitelens.inference import LAYER, ZOOM, run_inference
 
 API_MAX_TILES = 120  # about three times the published mosaic of 42 tiles
+RETRY_AFTER_S = 30  # the published request took 24 s on a CPU (build log, section 20)
 
 
 class AssessRequest(BaseModel):
@@ -47,21 +50,29 @@ def create_app(*, footprints: Path | str, weights, max_tiles: int = API_MAX_TILE
     lock = threading.Lock()
     app = FastAPI(title="SiteLens", summary="Per-building damage predictions from GSI post-event imagery.")
 
+    # async, so that it runs on the event loop and never waits for a worker
+    # thread: the threads may all be busy with assessments or their refusals.
     @app.get("/health")
-    def health() -> dict:
-        return {"status": "ok", "weights_sha256": getattr(model, "weights_sha256", None),
+    async def health() -> dict:
+        return {"status": "ok", "busy": lock.locked(), "weights_sha256": getattr(model, "weights_sha256", None),
                 "layer": LAYER, "zoom": ZOOM, "max_tiles": max_tiles}
 
     @app.post("/assess")
     def assess(request: AssessRequest) -> dict:
-        with lock:
-            try:
-                return run_inference(tuple(request.bbox), footprints=footprints, weights=model, session=session,
-                                     cache_dir=cache_dir, max_tiles=max_tiles, device=device)
-            except BadInput as error:
-                raise HTTPException(status_code=422, detail=str(error)) from None
-            except requests.RequestException as error:
-                raise HTTPException(status_code=502, detail=f"fetching the imagery failed: {error}") from None
+        # One assessment at a time. A second request is refused at once, with
+        # when to come back, instead of waiting on the lock and holding a thread.
+        if not lock.acquire(blocking=False):
+            raise HTTPException(status_code=503, detail="an assessment is running; try again shortly",
+                                headers={"Retry-After": str(RETRY_AFTER_S)})
+        try:
+            return run_inference(tuple(request.bbox), footprints=footprints, weights=model, session=session,
+                                 cache_dir=cache_dir, max_tiles=max_tiles, device=device)
+        except BadInput as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        except requests.RequestException as error:
+            raise HTTPException(status_code=502, detail=f"fetching the imagery failed: {error}") from None
+        finally:
+            lock.release()
 
     return app
 
