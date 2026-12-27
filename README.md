@@ -40,9 +40,11 @@ and the command `sitelens assess` go from a bounding box or a georeferenced
 GeoTIFF to one record per building; the API's `POST /assess` does the same
 for a bounding box. The third is not chained: `sitelens report` writes one
 audience report for one building, on request. As of v1.1 an agent answers
-questions in words over these functions (`sitelens agent`, see Agent). Every
-scored building has a reference label in the dataset, which the model does not
-read. The demo still shows precomputed predictions.
+questions in words over these functions (`sitelens agent`, see Agent). As of
+v1.2 the API also builds as a container image that holds the weights and the
+dataset (see Running it). Every scored building has a reference label in the
+dataset, which the model does not read. The demo still shows precomputed
+predictions.
 
 The demonstration target is the Wajima Asaichi morning market district. On 1 January 2024, the Noto Peninsula earthquake triggered a fire in this district that destroyed approximately 200 stalls across 48,000 m². The dataset distinguishes 311 fire-damage and 131 seismic-damage buildings among 442 destroyed structures, a strong test case for multi-cause attribution.
 
@@ -56,6 +58,7 @@ The demonstration target is the Wajima Asaichi morning market district. On 1 Jan
 - [x] Layer-2: Audience-specific inspection report generator (worded by gemini-3.5-flash-lite: `sitelens report` requests it by name, and the demo's requests for gemini-2.5-flash have been routed to it by Google since 1 Dec 2026)
 - [x] Layer-3: Interactive demo, live on Streamlit Community Cloud
 - [x] Agent: a tool-calling loop over the inference path (`sitelens agent`), with one recorded evaluation run of 20 tasks (see Agent)
+- [x] API image: CPU only, with the weights and the dataset inside, built and smoke-tested by a workflow on every push to `main` (see Running it)
 
 ## Architecture
 
