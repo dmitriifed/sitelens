@@ -1791,6 +1791,58 @@ be this commit. Half-done: the publish job's first run; the package's
 visibility; the demo's dependency list on its branch; the count of the two
 schedules. Next action: the tag, then the publish job's log.
 
+## 39. 2026-12-27: v1.2
+
+- **Tagged.** v1.2 is an annotated tag on `fbcc993`, pushed at 20:18 UTC on
+  27 Dec on DF's word, after the tests and the image job had passed on that
+  commit.
+- **The publish job's first run failed at its last step** (run 52165825282).
+  Everything before the push passed, the login included, and the job's token
+  had `Packages: write`. The push uploaded ten layers, took one blob by a
+  mount from `github/gh-aw-mcpg`, an image that sits on the runner and shares
+  that blob, and ended eight seconds after it began with "error from
+  registry: denied". Read from the registry afterwards, without a login: the
+  package `sitelens-api` existed, was public and linked to this repository,
+  and held the layers and the attestation manifest. The image manifest and
+  the tag were not there. So the push had created the package with the
+  attestation and was then refused on the image manifest.
+- **The second run passed with nothing changed** (run 52167097419, started at
+  20:29 UTC): the image workflow started by hand with the tag named. That is
+  the repair path of the review's protocol, used here for the first time and
+  without a fix, because nothing in the file was known to be wrong. Its tag
+  check, its checkout of the tag, the name and the labels, the smoke test,
+  the login, the already-published check and the push all ran. No blob was
+  mounted from elsewhere this time; the one from before was already there.
+- **Why the first run was refused is not established.** The two runs differ
+  in two things: the package did not exist before the first, and the first
+  took a blob by a mount from another owner's package. Either may be the
+  cause: the registry refusing a second manifest for a package it had created
+  seconds before, or the mount. A first publish cannot be repeated to tell
+  them apart. The next version's push goes to a package that exists; if that
+  is refused too, the mount is the suspect.
+- **What is published.** `ghcr.io/dmitriifed/sitelens-api:v1.2`, digest
+  sha256:1073395c…6eb5: an index with the linux/amd64 image
+  (sha256:5fb334d5…c289) and its attestation. Ten layers, 493,802,204 bytes
+  compressed, so section 34's 0.49 GB to pull holds. Pulled here without a
+  login in 23 s: the labels name v1.2 and the tag's commit; 44 distributions,
+  `sitelens` 1.2.0, uid 10001. Started with a read-only root on 127.0.0.1, as
+  the README says, it answered `/health`. The smoke test passes on the pulled
+  image: 3 records and 2 skipped with the fixture footprints, 66 and 20 with
+  its own, largest difference 1.6e-09.
+- **The package was public from the start.** It took the repository's
+  visibility, as GitHub's page on publishing from Actions says and the two
+  other pages quoted in section 34 do not. Nothing has to be changed by hand.
+  Left over from the first run is its attestation manifest, an untagged
+  version of the package that describes an image the registry never took.
+  DF can delete that version on the package's page.
+- **Not done yet:** the pull line in the README, which waits for DF's look at
+  the package; the release v1.2 and its notes; the demo's dependency commit.
+
+**State at the end of the entry.** Tagged: v1.2 (`fbcc993`), with its image
+published. Half-done: the README's pull line; the release and its notes; the
+demo's dependency list on its branch; the count of the two keep-awake
+schedules. Next action: DF's look at the package, then the pull line.
+
 ## Open items
 
 Each is listed with its step.
@@ -1809,10 +1861,13 @@ Each is listed with its step.
   and requests need a rate limit. Also to be decided by then: whether a
   request fetches a margin of tiles around its area, or a record carries the
   fraction of its crop that was empty (section 37).
-- Step 3, at the v1.2 tag: the publish job logs in and pushes for the first
-  time (sections 34 and 37). After it DF looks at the package's visibility.
-  When the package is public, a `docker pull` line goes into the README, in a
-  commit after the tag.
+- Step 3, after the v1.2 tag: the README's pull line, once DF has looked at
+  the package; the release v1.2 and its notes. Both wait for DF's yes.
+- At the next version's publish: watch the push. The first publish was
+  refused once, for a reason that is not established (section 39). If a push
+  to the package that now exists is refused, the mount of a blob from another
+  package is the suspect; building without the attestation would make the
+  push a single manifest, and is the first thing to try.
 - Step 3: the image job fetches from Zenodo, Docker Hub, ghcr.io and this
   repository's release on every run, with no cache. When it is red, those are
   checked first. For a tag, the manual run is the way to repair.
