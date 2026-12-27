@@ -10,8 +10,8 @@ cache, with a read-only root filesystem. Then:
 3. /health names the sha256 of the release weights baked into the image;
 4. POST /assess for a bbox inside the fixture tile returns the same records as
    run_inference gives in this process, on this checkout, with the same inputs:
-   every text and label equal, every number within 1e-6 (a crop window differed
-   by 8e-10 px between the image and the host on 27 Dec 2026).
+   every text and label equal, every number within 1e-6 (the largest difference
+   between the image and the host was 1.6e-09, on 27 Dec 2026).
 
   uv run --locked --extra cpu python scripts/smoke_image.py --image sitelens-api:dev \
       --weights model/weights/mobilenetv2_noto.pt [--tool podman]
