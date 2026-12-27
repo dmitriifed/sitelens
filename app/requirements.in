@@ -1,5 +1,10 @@
-# PyTorch CPU-only wheel index — keeps deployment size ~200 MB instead of ~2.3 GB
---extra-index-url https://download.pytorch.org/whl/cpu
+# PyTorch CPU-only wheels — keeps deployment size ~200 MB instead of ~2.3 GB.
+# They are taken from PyTorch's own pages for these two packages only, and
+# everything else from PyPI. As an extra index, the PyTorch index also offered
+# its 2022 copies of requests, urllib3, certifi, idna and charset-normalizer,
+# and a plain `uv pip install` took those in place of PyPI's.
+--find-links https://download.pytorch.org/whl/cpu/torch/
+--find-links https://download.pytorch.org/whl/cpu/torchvision/
 
 # Core
 streamlit>=1.50,<2.0
