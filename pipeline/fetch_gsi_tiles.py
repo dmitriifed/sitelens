@@ -6,9 +6,9 @@ Part of SiteLens AI. Layer-0 data preparation.
 Data sources:
 - GSI post-event orthophoto tiles, captured 11 January 2024.
   Required attribution: 「地理院タイル」 (Map tiles by GSI).
-- Vescovo, R. et al. (2025). Noto Peninsula 2024 earthquake building 
-  damage assessment. Zenodo. https://doi.org/10.5281/zenodo.11055711. 
-  Licensed CC-BY 4.0.
+- Vescovo, R. et al. (2025). 2024 Noto Peninsula Earthquake Building Damage
+  Visual Assesment, version 2.5. Zenodo.
+  https://doi.org/10.5281/zenodo.11055711. Licensed CC-BY 4.0.
 
 Downloads GSI post-event orthophoto tiles covering a specified bounding box,
 stitches them into a single georeferenced GeoTIFF, and exports a quick-look PNG.

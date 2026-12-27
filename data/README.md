@@ -6,7 +6,7 @@ This directory holds the committed data artefacts (crop labels, predictions, foo
 
 ### Building Damage Labels
 
-**Vescovo, R. et al. (2025).** *Noto Peninsula 2024 earthquake building damage assessment.* Zenodo. https://doi.org/10.5281/zenodo.11055711
+**Vescovo, R. et al. (2025).** *2024 Noto Peninsula Earthquake Building Damage Visual Assesment*, version 2.5. Zenodo. https://doi.org/10.5281/zenodo.11055711
 
 - **License:** CC-BY 4.0
 - **Label validation:** F1 = 0.94 on an independently surveyed validation subset; dataset n = 140,208 buildings

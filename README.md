@@ -239,7 +239,7 @@ Google's has been run.
 
 This project uses two open datasets, both with full attribution preserved in derived outputs:
 
-**Building damage labels.** Vescovo, R. et al. (2025). *Noto Peninsula 2024 earthquake building damage assessment.* Zenodo. https://doi.org/10.5281/zenodo.11055711. Licensed CC-BY 4.0. n = 140,208 buildings; F1 = 0.94 on an independently surveyed validation subset.
+**Building damage labels.** Vescovo, R. et al. (2025). *2024 Noto Peninsula Earthquake Building Damage Visual Assesment*, version 2.5. Zenodo. https://doi.org/10.5281/zenodo.11055711. Licensed CC-BY 4.0. n = 140,208 buildings; F1 = 0.94 on an independently surveyed validation subset.
 
 **Aerial imagery.** Geospatial Information Authority of Japan (GSI). Post-event orthophoto tiles, captured 11 January 2024, ~0.47 m/pixel at zoom 18. Required attribution on derivatives: 「地理院タイル」 (Map tiles by GSI).
 

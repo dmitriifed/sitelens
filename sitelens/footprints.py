@@ -1,7 +1,7 @@
 """Read building footprints and their damage labels from the Vescovo et al. GeoPackage.
 
-Vescovo, R. et al. (2025). Noto Peninsula 2024 earthquake building damage
-assessment. Zenodo. https://doi.org/10.5281/zenodo.11055711. CC-BY 4.0.
+Vescovo, R. et al. (2025). 2024 Noto Peninsula Earthquake Building Damage Visual
+Assesment, version 2.5. Zenodo. https://doi.org/10.5281/zenodo.11055711. CC-BY 4.0.
 """
 
 from pathlib import Path

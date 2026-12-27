@@ -15,6 +15,12 @@ published file (47,853,568 bytes, sha256
 > (all versions: https://doi.org/10.5281/zenodo.11055711).
 > Licence: Creative Commons Attribution 4.0 International (CC-BY 4.0).
 
+The dataset is described in a peer-reviewed paper by the same authors:
+
+> Vescovo, R., et al. (2025). The 2024 Noto Peninsula earthquake building
+> damage dataset: multi-source visual assessment. *Earth System Science Data*,
+> 17, 5259–5276. https://doi.org/10.5194/essd-17-5259-2025
+
 The labels are the authors' interpretation of imagery. The model does not read
 them; the API returns them beside its predictions as reference labels.
 
