@@ -1580,6 +1580,81 @@ publish job, whose login and push first run at the v1.2 tag; the title in the
 notes of `weights-v1`. Next action: sub-step C, the demo stays and the
 keep-awake job is made robust.
 
+## 35. 2026-12-27: the demo stays where it is, and the keep-awake job
+
+- **The demo stays on Streamlit Community Cloud.** The brief asked to
+  re-check a move to Hugging Face Spaces. Read on Hugging Face's pages on 27
+  Dec: "Gradio and Docker Spaces run on compute and require a paid plan to
+  create: PRO for personal accounts, Team or Enterprise for organizations";
+  a Streamlit app there has to be a Docker Space ("The option to use
+  Streamlit as the default built-in SDK for Spaces is deprecated"); and on
+  the free hardware a Space sleeps "if inactive for more than a set time
+  (currently, 48 hours)". Streamlit's page: "All apps without traffic for 12
+  hours go to sleep." A move would cost a paid plan and a changed public
+  address, and the app would still sleep. DF may overrule.
+- **How often GitHub runs the schedule,** from the list of this workflow's
+  runs. Asked for every 10 minutes: 370 scheduled runs from 1 Sep to 3 Nov
+  (5.8 a day, median gap 4.1 h, longest 9.8 h) and 27 from 20 to 27 Dec (4.4
+  a day, median gap 5.6 h, longest 9.8 h). No gap reached 12 hours. Each of
+  the 26 scheduled runs of the present script, from 20 Dec 23:49 to 27 Dec
+  00:01 UTC, found the demo awake. GitHub's page says scheduled runs can be
+  delayed when load is high and that some are dropped; here about 96 of
+  every 100 were.
+- **Where this differs from the review's direction.** The review said: run
+  it every three hours, because Streamlit's limit is 12. That rested on the
+  job running every 10 minutes, which it does not. A schedule of every three
+  hours alone could at best match what happens now, and whether GitHub
+  would run it more or less reliably is not known. So the every-10-minutes
+  line stays, a second line asks for every three hours at minute 23, and
+  each run prints which line started it. The counts are to be read after
+  some days, and then one of the two lines can go.
+- **The job** (`.github/workflows/keep_awake.yml`): the two actions pinned
+  by commit (checkout v7.0.1, setup-node v7.2.0); Node 24 in place of 20,
+  which reached its end of life in April 2026 and is not among the versions
+  Playwright's page lists (22, 24, 26); Playwright 1.66.1 in place of the
+  latest, which is the release the runs of 20 to 27 Dec got, with Chromium
+  161.0.8219.4; `permissions: contents: read`. On the laptop the script's
+  four stand-in tests pass with Playwright 1.66.1 under Node 24.24.0. The
+  changed workflow has not run on GitHub: its first run there is its test.
+- **The 60-day rule is not worked around.** "In a public repository,
+  scheduled workflows are automatically disabled when no repository activity
+  has occurred in 60 days" (GitHub's page, read on 27 Dec). The review asked
+  to verify on a live page that re-enabling the workflow through the API
+  resets that clock. GitHub's pages do not say so. The repository of the
+  action known for it, `gautamkrishnar/keepalive-workflow`, cannot be read:
+  GitHub's API answers "Repository access blocked", reason "tos", dated 21
+  Apr 2025. So no such step is added, and `docs/demo_keep_awake.md` says
+  plainly that the job depends on the repository staying active, what
+  happens when it does not, and how to restore the job.
+- **The old note is replaced.** `docs/sitelens_watch_setup.md` proposed a
+  `curl` on a timer and an outside uptime monitor. A plain request did not
+  wake the sleeping app, and no such timer exists on this machine.
+  `docs/demo_keep_awake.md` takes its place.
+- **The demo's dependency list is prepared and not pushed.** One local
+  commit on its own branch. `app/requirements.in` names PyTorch's pages for
+  torch and torchvision only (`--find-links`) in place of the extra index,
+  and `app/requirements.txt` is recompiled for Python 3.14 with five pins
+  raised to the versions in `uv.lock`: requests 2.34.2, urllib3 2.8.1,
+  certifi 2026.11.20, idna 3.22, charset-normalizer 3.5.3. The other 171
+  pins are kept. A fresh resolution would have moved 23 more, among them
+  streamlit 1.68.0 to 1.69.0, which is the pin that keeps
+  `st.components.v1.html` working, and google-genai 2.12.1 to 3.12.0.
+  Checked in fresh Python 3.14.7 environments: a plain `uv pip install -r`
+  and pip both take the file; all 176 installed versions equal their pins;
+  with no key the app runs through the landing page, "Open the demo" and
+  ASSESS by building number, as under the present pins; with made-up keys,
+  under both sets, the embedding model gives the same vector and Pinecone
+  and Gemini each answer with their refusal. A search by description and
+  the texts Gemini writes are not checked; they need the keys. The commit
+  waits for the review chat's look and DF's yes, is pushed alone, and DF
+  looks at the live demo right after.
+
+**State at the end of the entry.** Tagged: nothing new (v1.1). Half-done: the
+changed keep-awake workflow, not yet run on GitHub; the count of the two
+schedules; the demo's dependency list, which waits for the review chat's
+look. Next action: the review chat's read of Step 3, then the README's Docker
+lines and the v1.2 tag on DF's word.
+
 ## Open items
 
 Each is listed with its step.
@@ -1603,10 +1678,14 @@ Each is listed with its step.
 - Step 3, with sub-step C: a manual trigger that publishes a given tag, so
   that a fault in the workflow file can be repaired without a new tag; the
   title in the notes of the release `weights-v1`. Both wait for DF's yes.
-- Step 3, with the host decision: the demo's requirements list names the
-  PyTorch CPU index as an extra index, which gives it 2022-era `requests` and
-  `urllib3` (section 15); the next regeneration of `app/requirements.txt` is
-  with `--python-version 3.14`.
+- Step 3: the demo's requirements list names the PyTorch CPU index as an
+  extra index, which gives it 2022-era `requests` and `urllib3` (section 15).
+  The fix is prepared on its own branch (section 35) and waits for the review
+  chat's look and DF's yes.
+- Step 3: the two keep-awake schedules are counted from the runs' logs, not
+  before 30 Dec, and one of the two lines is then removed (section 35).
+- Step 3 or later: the wake script's test (`.github/scripts/wake_app.test.js`)
+  is run by hand, not by a workflow.
 - Step 3, with the host decision: `st.components.v1.html` at
   `app/streamlit_app.py:972` is to be removed by Streamlit; the pin on 1.68.0
   keeps it working.
