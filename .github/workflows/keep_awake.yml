@@ -1,38 +1,64 @@
-# .github/workflows/keep_awake.yml
-# Keeps the SiteLens Streamlit Community Cloud app from sleeping.
+# Keeps the SiteLens demo on Streamlit Community Cloud from sleeping, and wakes
+# it if it has fallen asleep. Streamlit puts an app to sleep after 12 hours
+# without traffic.
 #
-# The plain HTTP ping was tested and TIMED OUT against the sleeping app
-# (curl exit 47). Streamlit does not serve a bare request the way it serves a
-# real browser, so this version loads the page in a headless browser, clicks
-# the "get this app back up" button if the app is asleep, and waits for it to
-# come up. That registers as genuine activity and actually keeps it warm.
+# A plain HTTP request did not wake the sleeping app: it was tried and timed
+# out (curl exit 47). So the job visits as a browser does. It loads the page
+# in a headless browser, clicks the "get this app back up" button if the sleep
+# screen is shown, and fails if the app does not come up
+# (.github/scripts/wake_app.js).
+#
+# What the job cannot do is in docs/demo_keep_awake.md: GitHub runs a schedule
+# late and drops most of its runs, and it disables a scheduled workflow after
+# 60 days without activity in the repository.
 
 name: keep-siteLens-awake
 
 on:
   schedule:
-    # Every 10 minutes. GitHub cron is UTC and best-effort; it can run late
-    # under load. That is fine for keeping an app warm.
+    # Asked for every 10 minutes, this job has been run 4 to 6 times a day,
+    # with gaps of up to 9.8 hours (1 Sep to 3 Nov and 20 to 27 Dec 2026). That
+    # has kept the demo awake, with little to spare.
     - cron: "*/10 * * * *"
-  workflow_dispatch: {}   # run manually from the Actions tab
+    # Also asked for every three hours, away from the start of the hour, when
+    # GitHub says its load is highest. Whether GitHub runs a sparse schedule
+    # more reliably than a dense one is not known. Each run prints which of
+    # the two lines started it, so that it can be counted.
+    - cron: "23 */3 * * *"
+  workflow_dispatch: {}   # run by hand from the Actions tab
+
+permissions:
+  contents: read
 
 jobs:
   browser-wake:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Say what started this run
+        env:
+          STARTED_BY: ${{ github.event.schedule || github.event_name }}
+        run: |
+          echo "started by: $STARTED_BY"
+
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
+      # Playwright supports Node 22, 24 and 26. Node 20, used here until
+      # 27 Dec 2026, reached its end of life in April 2026.
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: "20"
+          node-version: "24"
 
-      - name: Install Playwright + Chromium
+      # Pinned, so that a new release cannot change the job unseen. 1.66.1 is
+      # the release the runs of 20 to 27 Dec 2026 got as the latest; it brings
+      # Chromium 161.0.8219.4, as their logs show. The script's own test
+      # (wake_app.test.js) passes with it under Node 24.
+      - name: Install Playwright and Chromium
         run: |
           npm init -y
-          npm install playwright
+          npm install --no-save playwright@1.66.1
           npx playwright install --with-deps chromium
 
       # Fails the job if the app has not rendered within five minutes.
