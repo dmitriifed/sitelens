@@ -1843,6 +1843,47 @@ published. Half-done: the README's pull line; the release and its notes; the
 demo's dependency list on its branch; the count of the two keep-awake
 schedules. Next action: DF's look at the package, then the pull line.
 
+## 40. 2026-12-30: the two keep-awake schedules counted, and NVIDIA's pages read
+
+- **The count.** From the logs of the 17 scheduled runs between 27 Dec 05:32
+  and 29 Dec 18:20 UTC: 10 were started by the every-10-minutes line and 7 by
+  the every-three-hours line, which is about a third of that line's slots,
+  each late by 20 minutes to an hour and a half. Together 6.7 runs a day,
+  against 4.4 from 20 to 27 Dec with the dense line alone. Median gap 3.3 h,
+  longest 8.4 h. All green, and none found the demo asleep. Both lines add
+  runs, so both stay. The two lines are in one workflow, so this does not
+  show what either would do alone.
+- **NVIDIA's hosted endpoint, read on 30 Dec, before any code** for a second
+  evaluation column. Nothing here has been called with a key.
+  (a) Base URL: `https://integrate.api.nvidia.com/v1`, with `POST
+  /v1/chat/completions` (docs.api.nvidia.com/nim/reference/llm-apis, updated
+  23 Oct 2026). `GET /v1/models` answers there without a key: 33 models.
+  (b) Nemotron chat models in that list: `nvidia/nemotron-3-ultra-550b-a55b`,
+  `nvidia/nemotron-3.5-lightning-30b-a3b`, `nvidia/nemotron-3.5-bolt-e4b`,
+  `nvidia/nemotron-3.5-super-vl-120b-a12b`,
+  `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`,
+  `nvidia/nemotron-3.5-decision-8b`. The cards of Lightning, Bolt and
+  Super-VL say "Function Calling: Supported"; Ultra's card was read only in
+  summary. Bolt's card says it is meant "primarily for customization and
+  post-training" and its endpoint takes up to 64K tokens.
+  (c) No page read gives a rate limit, a credit system or a price. The
+  product page says members of the NVIDIA Developer Program "have free access
+  to NIM API endpoints for prototyping", for "prototyping, research,
+  development and testing purposes only".
+  (d) No page read says which keys can call chat completions for a model, or
+  mentions 403 or 404. That is found out by DF's first two calls.
+  (e) The tool-calling request format of the hosted endpoint is not
+  documented on the pages read. One model's reference page lists no `tools`
+  field and no "tool" role in its schema while its own code samples send
+  `tools`. Bolt's card asks for one tool call per assistant turn. So whether
+  the loop works unchanged is not known before the tiny call with a tool.
+- **Proposed to DF:** `nvidia/nemotron-3.5-lightning-30b-a3b`, with
+  `nvidia/nemotron-3-ultra-550b-a55b` as the alternative.
+
+**State at the end of the entry.** Tagged: v1.2. Half-done: the README's pull
+line; the release v1.2; the demo's dependency list on its branch. Next
+action: DF's answers on those and on the second column.
+
 ## Open items
 
 Each is listed with its step.
@@ -1875,9 +1916,6 @@ Each is listed with its step.
   extra index, which gives it 2022-era `requests` and `urllib3` (section 15).
   The fix is on GitHub as the branch `step3-app-requirements` (section 37)
   and waits for the review chat's read and DF's yes.
-- Step 3: the two keep-awake schedules are counted from the runs' logs, not
-  before 30 Dec (section 35). They are in one workflow, so the count compares
-  them only weakly; either line can stay.
 - Step 3 or later: the wake script's test (`.github/scripts/wake_app.test.js`)
   is run by hand, not by a workflow.
 - Step 3, with the host decision: `st.components.v1.html` at
