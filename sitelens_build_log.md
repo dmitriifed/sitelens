@@ -1884,6 +1884,52 @@ schedules. Next action: DF's look at the package, then the pull line.
 line; the release v1.2; the demo's dependency list on its branch. Next
 action: DF's answers on those and on the second column.
 
+## 41. 2026-12-30: no run on NVIDIA's hosted endpoint; the second column goes to a local model
+
+- **Two things section 40 lacked,** found by the review and confirmed here on
+  30 Dec. The Lightning model page's data give a rate limit: "Up to 40 rpm",
+  "10,000 requests per day", and "Rate limits may vary by model". And each
+  model page puts the trial service under the NVIDIA API Trial Terms of
+  Service, a PDF linked there. Its 1.2 gives access "for limited trial
+  purposes only and without use of the API Service or Generated Content in
+  production", and its 4.2 says "you may not copy, sell, rent, sublicense,
+  transfer or distribute or make available to others any portion of the API
+  Service or Generated Content", except as 1.2 allows. A second column would
+  commit the model's answers to a public repository.
+- **So: no key, no call and no recording from NVIDIA's hosted endpoint.** DF's
+  decision of 30 Dec. The second column is the same model run on this
+  machine, `nemotron-3.5-lightning` through Ollama's OpenAI-compatible
+  endpoint, where its outputs can be published.
+- **The machine,** before anything is installed or downloaded: NVIDIA GeForce
+  RTX 5070 Ti Laptop GPU with 12,227 MiB; 62 GB of RAM, 48 GB available;
+  1.2 TB of disk free. Ollama 0.33.3 is installed and not running; it holds
+  one model, `qwen3:8b`. Ollama's library gives the model as 19 to 25 GB, so
+  it does not fit in the GPU's memory alone and would run partly on the CPU.
+  The download waits for DF's yes.
+- **Pinned before any run.** `agent_sha256()` is
+  1e63d7088887840a08d22eb54766ddcd304d83d85df2551432ef625d18df63b5, and the
+  sha256 of `tests/fixtures/agent_tasks.json` is
+  336b16cae6ee9240d6f4a75820589c0731cc7e6917ead683fb623e8f1f6a9320. The
+  prompt, the tools, the tasks, the graders and the answer checks stay as
+  they are for the second column.
+- **The harness, with no model call.** `scripts/record_agent.py` takes
+  `--base-url`, `--key-env` and `--no-key` beside `--out`. It asks the
+  endpoint it is given for its model list, and makes its report-default call
+  on Google's endpoint only. "settings" also records where the key came
+  from. With none of the options the command goes to Google's endpoint with
+  `GEMINI_API_KEY`, as on 26 Dec. Four tests added; 357 passed, 2 skipped on
+  Python 3.12 and 3.14. Nothing under `sitelens/` or `tests/fixtures/`
+  changed.
+- **The README's pull line** went to `main` as `ab19b25` on DF's yes, with
+  the sentence that the API runs one assessment at a time. The release v1.2
+  waits for the review's look at its notes. The demo's dependency commit
+  waits for DF's word.
+
+**State at the end of the entry.** Tagged: v1.2. Half-done: the release
+v1.2; the demo's dependency list on its branch; the second column, of which
+only the harness exists. Next action: DF's yes to the download, then one
+round trip with a tool.
+
 ## Open items
 
 Each is listed with its step.
