@@ -2015,6 +2015,44 @@ column, with no task run yet. Next action: the five development tasks.
 column; the release v1.2; the demo's dependency list on its branch. Next
 action: the second development run.
 
+## 44. 2026-12-30: the same reading of numbers in every check, and the reported run stopped at R02
+
+- **Correction to section 43.** It says the graders are as they were. The
+  file is; its reading of numbers is not. The change of 30 Dec reaches the
+  grader's number facts too, through `evaluation._found`, which uses the
+  same function: whole numbers of four or more digits in the tasks' facts
+  are now also found when the answer writes them with a grouping space.
+  Found by the review.
+- **One more place, found by the review by running it.** `_needs_limits` and
+  the not-assessed count still read the raw answer. A building predicted to
+  have survived and named as "16 705" with U+202F did not count as named, so
+  the answer was not asked for the classifier's limits. Both now read the
+  answer through `_plain_numbers`, so the answer's numbers are read one way
+  in every check. DF's yes, 30 Dec. Tests: a survivor named with each of the
+  three grouping spaces and no limits fails `recall_limit` and
+  `not_assessed`; with an ordinary space it is two other numbers, as before.
+  The test over column one's 25 recordings still passes. 366 passed, 2
+  skipped on Python 3.12 and 3.14.
+- **What had been run before this change,** under the check of section 43:
+  the development split a second time (01:23 to 01:26 UTC: D01, D02, D04 and
+  D05 passed at the first answer; D03 answered and failed its task's rule;
+  31,611 tokens in, 5,136 out) and, of the reported split, R01 (passed at
+  the first answer). Replayed under this change, all six give the same
+  conversation, the same checks and the same grade, so they stand, by the
+  same test that holds column one in place.
+- **The reported run stopped at R02.** One request of R02 got no answer
+  within the timeout of 120 s, on the first try and on both retries, and the
+  script stopped and wrote nothing for R02, as the rerun rule says. Ollama
+  was up with the model loaded; the model, running 62% on the CPU, was slow
+  on a long turn. The run was not started again: at temperature 1 another
+  try might finish in time, and trying until one does would be choosing
+  among attempts. The timeout is one of the settings fixed in section 42.
+  What to do about it is put to DF.
+
+**State at the end of the entry.** Tagged: v1.2. Half-done: the second
+column, with five development tasks and R01 recorded and not committed.
+Next action: DF's decision on the timeout.
+
 ## Open items
 
 Each is listed with its step.
