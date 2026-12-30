@@ -1930,6 +1930,44 @@ v1.2; the demo's dependency list on its branch; the second column, of which
 only the harness exists. Next action: DF's yes to the download, then one
 round trip with a tool.
 
+## 42. 2026-12-30: the local model, one round trip, and the settings fixed before the development split
+
+- **Downloaded on DF's yes:** `nemotron-3.5-lightning:30b-a3b-q4_K_M` from
+  Ollama's library, digest `e7a64ff15fb1`, 25 GB, 32.9B parameters, GGUF,
+  quantisation Q4_K_M. Ollama 0.33.3. The tag names the quantisation;
+  `latest` does not. The model's capabilities as Ollama lists them include
+  tools and thinking.
+- **The licence that comes with it** is the NVIDIA Open Model License
+  Agreement, last modified 24 Oct 2025, not OpenMDW 1.1 as the review's note
+  of 30 Dec had it. On outputs it says: "NVIDIA claims no ownership rights in
+  outputs. You are responsible for outputs and their subsequent uses", and
+  "An output is not a Derivative Model". No restriction on publishing
+  outputs was found in it. The review is asked to confirm that reading
+  before a recording is committed.
+- **One round trip with a tool,** with the agent's own prompt and tools, a
+  question that is not an evaluation task and a made-up tool result. The
+  endpoint took its own assistant message back as received, with its
+  `reasoning` field, followed by the tool's result. Finish reasons:
+  `tool_calls`, then `stop`. Seconds per request against the timeout of 120:
+  39 with the model loading, 14 once loaded, 5 for the follow-up. 1,393
+  prompt tokens for 4,471 characters sent, so nothing was cut. The model
+  runs 62% on the CPU and 38% on the GPU (RTX 5070 Ti Laptop, 12 GB, driver
+  610.57.04).
+- **The context window.** Ollama gave the model 4,096 tokens, less than the
+  largest prompt of 26 Dec (5,137 tokens), and a prompt that is cut fails
+  without a word. A variant, `nemotron-3.5-lightning-ctx16k` (digest
+  `351cbf2f0d17`), is the same weights with `num_ctx 16384`. The round trip
+  on it gave the same result, and Ollama then reported a window of 16,384.
+- **Settings, fixed here before the development split:** endpoint
+  `http://127.0.0.1:11434/v1`, model `nemotron-3.5-lightning-ctx16k:latest`,
+  no key; nothing else is sent, as in column one: no `max_tokens`, no
+  temperature, thinking as the model has it, timeout 120 s. The model's own
+  defaults then apply: temperature 1, top_p 0.95. Recordings go to
+  `tests/fixtures/agent_runs_nemotron/`.
+
+**State at the end of the entry.** Tagged: v1.2. Half-done: the second
+column, with no task run yet. Next action: the five development tasks.
+
 ## Open items
 
 Each is listed with its step.
