@@ -5,6 +5,12 @@
       --gpkg PATH --weights PATH
   unset GEMINI_API_KEY
 
+Another OpenAI-compatible endpoint is named with --base-url, its key variable
+with --key-env, or --no-key for a local server, and its folder with --out. The
+model list is then asked of that endpoint, and step 2 is left out: it belongs
+to Google's endpoint. With none of these options the command is the one of 26
+Dec 2026.
+
 In order, each step stopping the run if it fails:
 1. The model list of the OpenAI-compatible endpoint. If the agent's model is
    not in it, the list is printed and nothing is spent.
@@ -46,6 +52,7 @@ FIXTURES = ROOT / "tests" / "fixtures"
 AGENT_MODEL = "gemini-3.8-flash"
 REPORT_MODEL = "gemini-3.5-flash-lite"
 RETRIES = 2
+NO_KEY = "no-key-for-this-endpoint"
 
 
 def main():
@@ -56,25 +63,35 @@ def main():
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--model", default=AGENT_MODEL)
     parser.add_argument("--out", type=Path, default=FIXTURES / "agent_runs")
+    parser.add_argument("--base-url", default=BASE_URL, help="an OpenAI-compatible endpoint (default: Google's)")
+    parser.add_argument("--key-env", default="GEMINI_API_KEY", help="the environment variable that holds the key")
+    parser.add_argument("--no-key", action="store_true", help="the endpoint takes no key (a local server)")
     args = parser.parse_args()
 
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not key:
-        raise SystemExit("GEMINI_API_KEY is not set")
+    if args.no_key:
+        key = NO_KEY  # sent as the bearer, because the client always sends one; it is no secret
+    else:
+        key = os.environ.get(args.key_env, "").strip()
+        if not key:
+            raise SystemExit(f"{args.key_env} is not set")
+    google = args.base_url == BASE_URL
     out = args.out / args.split
     out.mkdir(parents=True, exist_ok=True)
 
-    # 1. The model list.
-    listed = list_models(key)
-    if args.model not in listed or REPORT_MODEL not in listed:
-        print("not listed for this key: " + ", ".join(m for m in (args.model, REPORT_MODEL) if m not in listed))
+    # 1. The model list of the endpoint the run goes to.
+    wanted = [args.model, REPORT_MODEL] if google else [args.model]
+    listed = list_models(key, args.base_url)
+    if any(m not in listed for m in wanted):
+        print("not listed for this key: " + ", ".join(m for m in wanted if m not in listed))
         print("models listed:\n  " + "\n  ".join(sorted(listed)))
         sys.exit(2)
-    print(f"listed: {args.model}, {REPORT_MODEL}")
+    print("listed: " + ", ".join(wanted))
 
-    # 2. One report call on the proposed report default.
+    # 2. One report call on the proposed report default: on Google's endpoint only.
     report_file = args.out / "report_default.json"
-    if report_file.exists():
+    if not google:
+        print("no report-default call: it belongs to Google's endpoint")
+    elif report_file.exists():
         print(f"{report_file.name}: already recorded, kept")
     else:
         write(report_file, report_default_check(key), key)
@@ -83,7 +100,8 @@ def main():
     tasks = [t for t in load_tasks(FIXTURES / "agent_tasks.json")["tasks"] if t["split"] == args.split]
     assessment = load_assessment(FIXTURES / "agent_assessment.json.gz")
     reports = recorded_reports(FIXTURES / "report_cases.json", FIXTURES / "reports")
-    settings = {"model": args.model, "base_url": BASE_URL, "temperature": None, "reasoning_effort": None}
+    settings = {"model": args.model, "base_url": args.base_url, "temperature": None, "reasoning_effort": None,
+                "key": "none" if args.no_key else f"from ${args.key_env}"}
     totals = {"prompt_tokens": 0, "completion_tokens": 0}
     for task in tasks:
         path = out / f"{task['id']}.json"
@@ -91,7 +109,7 @@ def main():
             print(f"{task['id']}: already recorded, kept")
             continue
         responses = []
-        chat = recording(make_chat(key, model=args.model), responses)
+        chat = recording(make_chat(key, model=args.model, base_url=args.base_url), responses)
         toolbox = EvalToolbox(assessment=assessment, area=load_tasks(FIXTURES / "agent_tasks.json")["area"],
                               report_answers=reports, live=True, footprints=args.gpkg, weights=args.weights,
                               cache_dir=args.cache, device="cpu")
@@ -122,8 +140,8 @@ def main():
     print(f"tokens: {totals['prompt_tokens']} in, {totals['completion_tokens']} out")
 
 
-def list_models(key: str) -> set[str]:
-    response = requests.get(BASE_URL.rstrip("/") + "/models", headers={"Authorization": f"Bearer {key}"}, timeout=60)
+def list_models(key: str, base_url: str = BASE_URL) -> set[str]:
+    response = requests.get(base_url.rstrip("/") + "/models", headers={"Authorization": f"Bearer {key}"}, timeout=60)
     if response.status_code != 200:
         raise SystemExit(f"model list: HTTP {response.status_code}: {response.text[:300].replace(key, '[key]')}")
     return {m["id"].removeprefix("models/") for m in response.json().get("data", [])}
@@ -170,7 +188,7 @@ class TransportError(RuntimeError):
 
 def write(path: Path, data: dict, key: str) -> None:
     text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
-    if key in text:
+    if key != NO_KEY and key in text:
         raise SystemExit(f"{path.name} would contain the key; nothing written")
     temporary = path.with_suffix(".tmp")
     temporary.write_text(text, encoding="utf-8")

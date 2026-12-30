@@ -112,10 +112,10 @@ def load_script():
     return module
 
 
-def run_script(script, monkeypatch, tmp_path, key=KEY):
+def run_script(script, monkeypatch, tmp_path, key=KEY, extra=()):
     monkeypatch.setenv("GEMINI_API_KEY", key) if key else monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr(sys, "argv", ["record_agent.py", "--split", "dev", "--gpkg", "unused.gpkg",
-                                      "--weights", "unused.pt", "--out", str(tmp_path)])
+                                      "--weights", "unused.pt", "--out", str(tmp_path), *extra])
     script.main()
 
 
@@ -127,9 +127,19 @@ def answer(text):
 @pytest.fixture
 def script(monkeypatch):
     module = load_script()
-    monkeypatch.setattr(module, "list_models", lambda key: {"gemini-3.8-flash", "gemini-3.5-flash-lite"})
+    module.seen = []  # what the script asked its stand-ins for
+
+    def list_models(key, base_url):
+        module.seen.append(("models", key, base_url))
+        return {"gemini-3.8-flash", "gemini-3.5-flash-lite"} if base_url == module.BASE_URL else {"local-model"}
+
+    def make_chat(key, model, base_url):
+        module.seen.append(("chat", key, base_url, model))
+        return lambda messages, tools: answer("I cannot say.")
+
+    monkeypatch.setattr(module, "list_models", list_models)
     monkeypatch.setattr(module, "report_default_check", lambda key: {"answer": "ok"})
-    monkeypatch.setattr(module, "make_chat", lambda key, model: lambda messages, tools: answer("I cannot say."))
+    monkeypatch.setattr(module, "make_chat", make_chat)
     monkeypatch.setattr(module.EvalToolbox, "__init__", _toolbox_without_weights(module.EvalToolbox.__init__))
     return module
 
@@ -151,12 +161,12 @@ def test_the_script_writes_one_graded_file_per_task_and_never_reruns_one(script,
     assert (tmp_path / "report_default.json").exists()
     assert "tokens: 500 in, 50 out" in capsys.readouterr().out
 
-    monkeypatch.setattr(script, "make_chat", lambda key, model: pytest.fail("a recorded task was rerun"))
+    monkeypatch.setattr(script, "make_chat", lambda key, model, base_url: pytest.fail("a recorded task was rerun"))
     run_script(script, monkeypatch, tmp_path)
 
 
 def test_the_script_stops_before_spending_when_the_model_is_not_listed(script, monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr(script, "list_models", lambda key: {"gemini-3.5-flash-lite"})
+    monkeypatch.setattr(script, "list_models", lambda key, base_url: {"gemini-3.5-flash-lite"})
     with pytest.raises(SystemExit) as stop:
         run_script(script, monkeypatch, tmp_path)
     assert stop.value.code == 2 and "not listed for this key: gemini-3.8-flash" in capsys.readouterr().out
@@ -166,7 +176,7 @@ def test_the_script_stops_before_spending_when_the_model_is_not_listed(script, m
 def test_the_script_needs_a_key_and_refuses_a_file_with_it(script, monkeypatch, tmp_path):
     with pytest.raises(SystemExit, match="not set"):
         run_script(script, monkeypatch, tmp_path, key=None)
-    monkeypatch.setattr(script, "make_chat", lambda key, model: lambda messages, tools: answer(f"echo {KEY}"))
+    monkeypatch.setattr(script, "make_chat", lambda key, model, base_url: lambda messages, tools: answer(f"echo {KEY}"))
     with pytest.raises(SystemExit, match="would contain the key"):
         run_script(script, monkeypatch, tmp_path)
 
@@ -175,7 +185,7 @@ def test_a_transport_failure_stops_the_run_and_writes_nothing_for_that_task(scri
     monkeypatch.setattr(script.time, "sleep", lambda s: None)
     attempts = []
 
-    def unavailable(key, model):
+    def unavailable(key, model, base_url):
         def chat(messages, tools):
             attempts.append(1)
             raise RuntimeError("HTTP 503: unavailable")
@@ -188,13 +198,13 @@ def test_a_transport_failure_stops_the_run_and_writes_nothing_for_that_task(scri
     assert list((tmp_path / "dev").iterdir()) == []
     assert "stopped at D01: transport failure, nothing written" in capsys.readouterr().out
 
-    monkeypatch.setattr(script, "make_chat", lambda key, model: lambda messages, tools: answer("I cannot say."))
+    monkeypatch.setattr(script, "make_chat", lambda key, model, base_url: lambda messages, tools: answer("I cannot say."))
     run_script(script, monkeypatch, tmp_path)  # the next invocation continues there
     assert len(list((tmp_path / "dev").iterdir())) == 5
 
 
 def test_a_task_whose_run_raises_is_recorded_as_a_miss(script, monkeypatch, tmp_path):
-    def broken(key, model):
+    def broken(key, model, base_url):
         def chat(messages, tools):
             raise RuntimeError("HTTP 400: bad request")
         return chat
@@ -203,3 +213,47 @@ def test_a_task_whose_run_raises_is_recorded_as_a_miss(script, monkeypatch, tmp_
     run_script(script, monkeypatch, tmp_path)
     run = json.loads((tmp_path / "dev" / "D01.json").read_text(encoding="utf-8"))
     assert run["result"]["status"] == "raised" and run["passed"] is False
+
+
+def test_with_no_new_option_the_script_goes_to_googles_endpoint_with_the_gemini_key(script, monkeypatch, tmp_path):
+    run_script(script, monkeypatch, tmp_path)
+    assert script.seen[0] == ("models", KEY, script.BASE_URL)
+    assert ("chat", KEY, script.BASE_URL, "gemini-3.8-flash") in script.seen
+    run = json.loads((tmp_path / "dev" / "D01.json").read_text(encoding="utf-8"))
+    assert run["settings"] == {"model": "gemini-3.8-flash", "base_url": script.BASE_URL, "temperature": None,
+                               "reasoning_effort": None, "key": "from $GEMINI_API_KEY"}
+    assert (tmp_path / "report_default.json").exists()
+
+
+def test_another_endpoint_is_asked_for_its_own_models_and_gets_no_report_call(script, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(script, "report_default_check", lambda key: pytest.fail("a report call left Google's endpoint"))
+    local = "http://127.0.0.1:11434/v1"
+    run_script(script, monkeypatch, tmp_path, key=None,
+               extra=["--base-url", local, "--no-key", "--model", "local-model"])
+    assert script.seen[0] == ("models", script.NO_KEY, local)
+    assert ("chat", script.NO_KEY, local, "local-model") in script.seen
+    assert not (tmp_path / "report_default.json").exists()
+    run = json.loads((tmp_path / "dev" / "D01.json").read_text(encoding="utf-8"))
+    assert run["settings"] == {"model": "local-model", "base_url": local, "temperature": None,
+                               "reasoning_effort": None, "key": "none"}
+    assert "no report-default call" in capsys.readouterr().out
+
+
+def test_another_endpoint_stops_when_its_list_lacks_the_model(script, monkeypatch, tmp_path, capsys):
+    with pytest.raises(SystemExit) as stop:
+        run_script(script, monkeypatch, tmp_path, key=None,
+                   extra=["--base-url", "http://127.0.0.1:11434/v1", "--no-key", "--model", "absent-model"])
+    assert stop.value.code == 2 and "not listed for this key: absent-model" in capsys.readouterr().out
+    assert list((tmp_path / "dev").iterdir()) == []
+
+
+def test_the_key_can_come_from_another_variable(script, monkeypatch, tmp_path):
+    monkeypatch.setenv("OTHER_KEY", "other-key-1111")
+    other = "https://example.invalid/v1"
+    with pytest.raises(SystemExit, match="OTHER_MISSING is not set"):
+        run_script(script, monkeypatch, tmp_path, key=None, extra=["--base-url", other, "--key-env", "OTHER_MISSING"])
+    run_script(script, monkeypatch, tmp_path, key=None,
+               extra=["--base-url", other, "--key-env", "OTHER_KEY", "--model", "local-model"])
+    assert script.seen[-1][:3] == ("chat", "other-key-1111", other)
+    run = json.loads((tmp_path / "dev" / "D01.json").read_text(encoding="utf-8"))
+    assert run["settings"]["key"] == "from $OTHER_KEY" and "other-key-1111" not in json.dumps(run)
