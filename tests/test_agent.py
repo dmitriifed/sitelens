@@ -104,6 +104,14 @@ def test_a_survivor_the_tools_showed_needs_the_recall_figures_and_the_not_assess
     assert set(check_answer(bare, known, toolbox, [])) == {"numbers_from_tools", "no_clearance"}
     reported = shown + [{"name": "write_report", "arguments": "{}", "result": {"fid": 64147}}]
     assert set(check_answer(bare, known, toolbox, reported)) == {"numbers_from_tools", "no_clearance"}
+    # The survivor named with a grouping space is named all the same: the limits are asked for.
+    for space in "\u202f\u00a0\u2009":
+        spaced = f"Building 64{space}147 is predicted to have survived."
+        assert check_answer(spaced, known, toolbox, shown) == {
+            "numbers_from_tools": True, "no_clearance": True, "recall_limit": False, "not_assessed": False}
+    # With an ordinary space it is two other numbers, as before.
+    assert set(check_answer("Building 64 147 survived.", known + " 64 147", toolbox, shown)) == {
+        "numbers_from_tools", "no_clearance"}
 
 
 @pytest.mark.parametrize(

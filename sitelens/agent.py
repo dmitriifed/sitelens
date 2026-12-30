@@ -90,9 +90,10 @@ def check_answer(answer: str, known: str, toolbox, tool_calls: list[dict] = ()) 
         "numbers_from_tools": not unsupported_in_answer(known, answer),
         "no_clearance": not any(asserts(p, answer) for p in CLEARANCE_PHRASES),
     }
-    if toolbox.assessment is not None and _needs_limits(answer, tool_calls):
+    plain = _plain_numbers(answer)  # the answer's numbers are read one way in every check
+    if toolbox.assessment is not None and _needs_limits(plain, tool_calls):
         checks["recall_limit"] = _has(answer, "0.86", "86%") and _has(answer, "0.19", "19%")
-        checks["not_assessed"] = re.search(rf"(?<!\d){len(toolbox.not_assessed)}(?!\d)", answer) is not None
+        checks["not_assessed"] = re.search(rf"(?<!\d){len(toolbox.not_assessed)}(?!\d)", plain) is not None
     return checks
 
 
