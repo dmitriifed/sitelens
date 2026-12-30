@@ -116,11 +116,22 @@ def test_a_survivor_the_tools_showed_needs_the_recall_figures_and_the_not_assess
         ("1994 scored, 1995 seen.", ["1995"]),
         ("about 2 thousand", ["2"]),
         ("1. first\n2. second: building 74869", []),
+        # A grouping space is a thousands separator, as the comma is: the two
+        # numbers of the second column's first D02 answer, as the model wrote them.
+        ("Total buildings scored:\u202f1\u202f994", []),
+        ("Predicted survived:\u202f1\u202f687", []),
+        ("1\u00a0994 scored, 1\u2009994 scored.", []),
+        ("1 994 scored.", ["1", "994"]),                  # an ordinary space joins nothing
+        ("19\u202f94 scored.", ["19", "94"]),             # two digits after the space do not join
+        ("1\u202f9940 scored.", ["1", "9940"]),           # nor four
+        ("1\u202f995 scored.", ["1995"]),                 # joined, and still not a number any tool gave
+        ("fid 74869\u202f994.", ["994"]),                 # more than three digits before the space: not joined
     ],
 )
 def test_numbers_may_be_rounded_or_grouped_but_not_invented(answer, missing):
     from sitelens.agent import unsupported_in_answer
-    assert unsupported_in_answer('{"scored": 1994, "p_destroyed": 0.8741, "fid": 74869}', answer) == missing
+    known = '{"scored": 1994, "survived": 1687, "p_destroyed": 0.8741, "fid": 74869}'
+    assert unsupported_in_answer(known, answer) == missing
 
 
 def test_tool_errors_are_passed_to_the_model(toolbox):

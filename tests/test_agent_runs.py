@@ -3,6 +3,7 @@
 import copy
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -44,6 +45,23 @@ def test_every_recorded_run_replays_to_the_same_conversation_and_grade():
         assert again["messages"] == run["result"]["messages"], path.name
         assert again["status"] == run["result"]["status"], path.name
         assert grade_task(TASKS[run["task_id"]], again) == run["grade"], path.name
+
+
+def test_the_recorded_answers_keep_their_recorded_checks():
+    """The answer checks changed on 30 Dec 2026 (a grouping space as a thousands
+    separator). Every recorded answer must still get the checks it got when it
+    was recorded, and column one has no number written that way."""
+    seen = 0
+    for path in RUNS:
+        run = json.loads(path.read_text(encoding="utf-8"))
+        if run["result"]["status"] == "raised":
+            continue
+        assert replay(run)["checks"] == run["result"]["checks"], path.name
+        if path.parent.parent.name == "agent_runs":
+            for answer in run["result"]["answers"]:
+                assert not re.search(r"\d[\u202f\u00a0\u2009]\d", answer), path.name
+            seen += 1
+    assert seen == 25
 
 
 # -- the published table, against the reported run --------------------------------

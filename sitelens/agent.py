@@ -120,7 +120,9 @@ def _has(text: str, *forms: str) -> bool:
 def unsupported_in_answer(known: str, answer: str) -> list[str]:
     """Numbers in the answer that no tool result or the task gives.
 
-    A thousands separator is no break ("1,994" is 1994), list numbers are not
+    A thousands separator is no break ("1,994" is 1994, and so is "1 994"
+    written with a narrow no-break, no-break or thin space, though not with an
+    ordinary space), list numbers are not
     numbers, a percentage is read as its decimal ("87.4%" is 0.874), and a
     decimal counts as given when a given number with more decimals rounds to
     it (0.87 for 0.8741). A whole number must be given as it stands."""
@@ -137,7 +139,14 @@ def unsupported_in_answer(known: str, answer: str) -> list[str]:
 
 
 def _plain_numbers(text: str) -> str:
-    return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text)
+    text = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text)
+    return _GROUPED.sub(lambda match: re.sub(f"[{_GROUPING_SPACES}]", "", match.group()), text)
+
+
+# One to three digits, then groups of exactly three, each after a grouping
+# space: U+202F narrow no-break, U+00A0 no-break, U+2009 thin. Not U+0020.
+_GROUPING_SPACES = "\u202f\u00a0\u2009"
+_GROUPED = re.compile(rf"(?<![\d.])\d{{1,3}}(?:[{_GROUPING_SPACES}]\d{{3}})+(?!\d)")
 
 
 _PERCENT = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s?%")
