@@ -332,6 +332,18 @@ curl -s -X POST http://127.0.0.1:8000/assess -H 'Content-Type: application/json'
   -d '{"bbox": [136.895, 37.394, 136.903, 37.399]}'
 ```
 
+The API runs one assessment at a time: `POST /assess` answers 503 with
+`Retry-After` while another assessment runs and never queues, and `/health`
+answers during it.
+
+The image of the tag v1.2 is published, for linux/amd64 only and about 0.49 GB
+to pull, so the build can be skipped:
+
+```
+docker pull ghcr.io/dmitriifed/sitelens-api:v1.2
+docker run --rm --read-only -p 127.0.0.1:8000:8000 ghcr.io/dmitriifed/sitelens-api:v1.2
+```
+
 The image contains the Vescovo et al. dataset, version 2.5, unchanged (CC-BY
 4.0, cited above), and the weights of the release `weights-v1`. The credits
 are in the image at `/opt/sitelens/NOTICE.md`. Other footprints can be mounted
