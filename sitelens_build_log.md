@@ -1968,6 +1968,53 @@ round trip with a tool.
 **State at the end of the entry.** Tagged: v1.2. Half-done: the second
 column, with no task run yet. Next action: the five development tasks.
 
+## 43. 2026-12-30: the first development run on the local model, and one change to the number check
+
+- **The licence, confirmed by the review** (30 Dec), which read in full the
+  file that ships with the tag: the NVIDIA Open Model License Agreement, last
+  modified 24 Oct 2025, read from the licence that Ollama shows for
+  `nemotron-3.5-lightning:30b-a3b-q4_K_M`, and the Trustworthy AI terms it
+  refers to. Nothing in either restricts publishing outputs. NVIDIA's model
+  page names another licence (OpenMDW 1.1); the file that ships with the
+  copy that is run is the one that counts. The recordings may be committed.
+- **The first development run** (30 Dec, settings of section 42, 5 min 38 s,
+  57,116 tokens in and 9,328 out): D01, D04 and D05 passed at the first
+  answer; D02 and D03 failed their checks after the one correction. Every
+  finish reason was `stop` or `tool_calls`, nothing raised, and the largest
+  prompt was 5,459 tokens, which the default window of 4,096 would have cut.
+  D03 is the model's miss: it used a band of 0.45 to 0.55 that no tool gave,
+  named none of the five expected buildings, and its second answer dropped
+  the classifier's limits. D02 had every fact right and failed the number
+  check alone, on "Total buildings scored:" followed by "1 994" and on
+  "1 687", each written with U+202F, a narrow no-break space, as the
+  thousands separator. The five files of this run are kept outside the
+  repository and are not part of the column.
+- **The change, DF's decision of 30 Dec:** a grouping space is a thousands
+  separator, for both columns. It is the tool's number in another
+  typographic convention, as "1,994" is, and the comma was let in on 24 Dec
+  before column one's runs (`b43909e`). The fault also sent a correct answer
+  back as wrong, so it changed the conversation, and a development split is
+  there to find such faults. Nothing changes because of what the model got
+  right or wrong: the prompt, the tools, the tasks and the graders are as
+  they were, and D03 stands as a miss. `agent_sha256` is still
+  1e63d708…63b5 and the tasks file 336b16ca…9320.
+- **What exactly:** U+202F, U+00A0 and U+2009 only, between a group of one to
+  three digits and groups of exactly three. Not the ordinary space. Tests:
+  D02's two numbers as the model wrote them pass; an ordinary space joins
+  nothing; two digits, or four, after the space do not join; a joined number
+  that no tool gave is still refused. Column one cannot move: a test replays
+  its 25 recordings and requires the checks each answer got when it was
+  recorded, and none of those answers has a digit, such a space and a digit.
+  With the change, D02's two answers of the first run have no unsupported
+  number. 366 passed, 2 skipped on Python 3.12 and 3.14.
+- **Next,** only after this is pushed and green: the development split once
+  more, as on 26 Dec after the rules had changed, then the reported run,
+  once.
+
+**State at the end of the entry.** Tagged: v1.2. Half-done: the second
+column; the release v1.2; the demo's dependency list on its branch. Next
+action: the second development run.
+
 ## Open items
 
 Each is listed with its step.
